@@ -1,0 +1,18 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.macrosnapnative'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.macrosnapnative"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+// NotificationCompat comes from androidx.core, which expo-modules-core exposes as an api dependency,
+// so this module needs nothing downloaded beyond what the app already uses.

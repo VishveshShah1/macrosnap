@@ -1,0 +1,14 @@
+// Static-assets-only Cloudflare Worker: there is no `main`, so no code of ours
+// runs on a request — Cloudflare just serves dist/ with the rules in
+// dist/_headers. Do not delete this file: without it `wrangler deploy` tries to
+// auto-detect the framework and scaffold one. Never add wrangler as a
+// dependency; deploy with a pinned `npx wrangler@<version> deploy`.
+{
+  "name": "macrosnap",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    // expo-router is a client-side router: /settings, /lean-bulk etc. all load index.html.
+    "not_found_handling": "single-page-application"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "macrosnap-e2e",
+  "private": true,
+  "description": "Headless end-to-end checks of the web build. Run from macrosnap/ after `npm run build:web`: node e2e/core.js",
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

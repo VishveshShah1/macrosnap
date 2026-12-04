@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Voice typing: the phone's speech recogniser listens through the microphone. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <!-- The rest-timer countdown on the lock screen. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+  <!-- Android 11+ hides other apps' services unless declared; without this
+       SpeechRecognizer.isRecognitionAvailable() reports false, and the
+       text-to-speech engine (spoken replies) cannot be found or bound.
+       Neither needs a permission. -->
+  <queries>
+    <intent>
+      <action android:name="android.speech.RecognitionService" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.TTS_SERVICE" />
+    </intent>
+  </queries>
+</manifest>

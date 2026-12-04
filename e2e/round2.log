@@ -1,0 +1,9 @@
+PASS setup — onboarded + restored sample history
+FAIL meal time edit — meal time not shown on Today
+PASS glp1 — dose, 7-day schedule, rotation, warning, Today card
+PASS blood sugar — context ranges, insulin, 33% in range, mg/dL, Today card
+PASS reminders (web) — explains iOS limit; edits persist
+FAIL csv export — moved meal not in CSV
+PASS pdf export — doctor summary has BP, glucose, GLP-1, side effects
+
+no page errors

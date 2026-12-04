@@ -1,0 +1,1 @@
+const h={get:(t,k)=>k==='__esModule'?true:k==='default'?p:k==='Platform'?{OS:'web',select:(o)=>o.web??o.default}:p,apply:()=>p,construct:()=>p};const p=new Proxy(function(){},h);module.exports=p;

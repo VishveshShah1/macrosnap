@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Full-bleed square: iOS and Android apply their own corner mask. Everything
+       sits inside the central 80% so the icon also works as "maskable". -->
+  <rect width="1024" height="1024" fill="#0B0D10"/>
+  <g fill="none" stroke-width="72" stroke-linecap="round" transform="rotate(-90 512 512)">
+    <!-- r=300 → circumference ≈ 1885; three arcs of 548 with round-cap gaps -->
+    <circle cx="512" cy="512" r="300" stroke="#F43F5E" stroke-dasharray="548 1337" transform="rotate(12 512 512)"/>
+    <circle cx="512" cy="512" r="300" stroke="#3B82F6" stroke-dasharray="548 1337" transform="rotate(132 512 512)"/>
+    <circle cx="512" cy="512" r="300" stroke="#EAB308" stroke-dasharray="548 1337" transform="rotate(252 512 512)"/>
+  </g>
+  <g fill="none" stroke="#10B981" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M392 452 V392 H452"/>
+    <path d="M572 392 H632 V452"/>
+    <path d="M632 572 V632 H572"/>
+    <path d="M452 632 H392 V572"/>
+  </g>
+  <circle cx="512" cy="512" r="52" fill="#10B981"/>
+</svg>
