@@ -2,7 +2,7 @@
 
 A personal photo-based calorie and macro tracker for Android. Point the camera at a meal, and Claude
 estimates calories, protein, carbs, and fat for every component it can see. Built to be sideloaded
-onto one phone — not a Play Store app.
+over USB, not a Play Store app.
 
 ## What it does
 
@@ -32,58 +32,64 @@ hiding it:
 Adding a one-line hint before scanning ("grilled chicken, rice, olive oil") measurably reduces
 calorie error versus the photo alone. The scan screen has a hint field for exactly this.
 
-## Setup
+## Install on your Android phone
 
-### Prerequisites (Windows)
+MacroSnap is not in the Play Store. You build it on a computer (Mac or Windows) and install it on your
+phone over a USB cable. The first build can take 10 to 20 minutes; later ones are faster.
 
-| Requirement | Notes |
-|---|---|
-| Node.js LTS | v24 works |
-| **JDK 17** | Gradle will not build on JDK 8. `winget install Microsoft.OpenJDK.17` |
-| Android SDK | platform-tools, `platforms;android-36`, `build-tools;36.0.0` |
-| `JAVA_HOME` / `ANDROID_HOME` | must be set |
+### 1. Install the tools
 
-The Android SDK licenses must be accepted before packages install. Piping `y` into
-`sdkmanager.bat` does **not** work on Windows — write the license hash files directly into
-`$ANDROID_HOME/licenses/` instead.
+| Tool | Mac | Windows |
+|---|---|---|
+| Node.js 24 LTS | `brew install node@24`, or the installer from nodejs.org | the installer from nodejs.org |
+| JDK 17 | `brew install --cask zulu@17` | `winget install Microsoft.OpenJDK.17` |
+| Android Studio (for the Android SDK) | developer.android.com/studio | developer.android.com/studio |
 
-### Phone setup
+In Android Studio, open **SDK Manager** and install Android SDK Platform 36, Android SDK Build-Tools
+36.0.0, NDK 27.1.12297006, CMake 3.22.1 and Android SDK Platform-Tools. Then set `ANDROID_HOME` to
+the SDK folder (Mac: `~/Library/Android/sdk`; Windows: `%LOCALAPPDATA%\Android\Sdk`), set
+`JAVA_HOME` to JDK 17, and add the SDK's `platform-tools` folder to your `PATH` so `adb` works.
 
-1. Settings → About phone → tap **Build number** 7 times to unlock Developer Options
-2. Settings → System → Developer options → enable **USB debugging**
-3. Connect by USB, set the connection to **File transfer (MTP)** — charge-only hides the device
-4. Accept the **"Allow USB debugging?"** prompt on the phone
-5. Verify with `adb devices` — the device should be listed as `device`, not `unauthorized`
+### 2. Get your phone ready
 
-### Build and install
+1. Settings → About phone → tap **Build number** 7 times to unlock Developer options.
+2. Settings → System → Developer options → turn on **USB debugging**.
+3. Connect the phone by USB and accept **Allow USB debugging?** on the phone. If it doesn't ask, set
+   the USB connection to **File transfer**: charge-only hides the phone.
+4. Run `adb devices`: your phone should be listed as `device`, not `unauthorized`.
 
-```bash
-npx expo run:android --device
-```
+### 3. Build and install
 
-For a build that works **away from your laptop**, you need a release build — a debug APK streams its
-JavaScript from Metro and shows an error screen once out of range:
+In a terminal, in this folder:
 
 ```bash
-cd android && ./gradlew assembleRelease
+npm ci
+npm run android:prebuild
+npm run android:release
 ```
 
-Then install it:
+The first command installs the JavaScript packages, the second generates the Android project, and
+the third builds the release version and installs it on the connected phone. A release build carries
+all of its code, so the app keeps working away from your computer. To update, get the new code and
+run the same three commands: your logs stay on the phone.
 
-```bash
-adb install -r android/app/build/outputs/apk/release/app-release.apk
-```
+### 4. Open MacroSnap
+
+1. Tap **Sign in with publik** and sign in. It happens inside the app; no browser opens.
+2. Answer the setup questions.
+3. Add an AI key when the app asks. **Settings → Set up AI keys, step by step** walks you through a
+   free Google Gemini key or a paid Claude key.
 
 ### API keys
 
-Open **Settings** in the app and paste:
-
-- **Anthropic API key** — required for photo scanning. Get one at console.anthropic.com
-- **USDA FoodData Central key** — optional; `DEMO_KEY` works for light use, a free key raises the
-  limit to 1,000 requests/hour
+- **Google Gemini** (free) or **Anthropic Claude** (paid): one of them powers photo scans, described
+  meals and the voice assistant. The key guide in the app checks a key before saving it.
+- **USDA FoodData Central** (optional): `DEMO_KEY` works for light use; a free key raises the limit
+  to 1,000 requests/hour.
 
 Keys are stored in the Android keystore via `expo-secure-store`. They are never written to `.env`,
-never baked into the APK, and never committed.
+never baked into the APK, and never committed. The only line in `.env` is publik's app token for
+MacroSnap, which is public by design.
 
 ## Architecture
 

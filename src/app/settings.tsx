@@ -32,6 +32,7 @@ import {
 } from '@/lib/backup';
 import { useApp } from '@/lib/store';
 import { confirmDestructive } from '@/lib/confirm';
+import { PUBLIK_ON, countUseOn, setCountUse, signOut } from '@/publik/account';
 
 export default function SettingsScreen() {
   const t = useTheme();
@@ -66,6 +67,28 @@ export default function SettingsScreen() {
       setModelId(m);
     })();
   }, []);
+
+  // publik (Android only): the "Count app use" switch and Sign out.
+  const [countUse, setCountUseState] = useState(true);
+  const [publikNote, setPublikNote] = useState('');
+  useEffect(() => {
+    if (PUBLIK_ON) void countUseOn().then(setCountUseState);
+  }, []);
+  const toggleCountUse = () => {
+    const next = !countUse;
+    setCountUseState(next);
+    void setCountUse(next).catch(() => setCountUseState(!next));
+  };
+  const confirmPublikSignOut = () =>
+    confirmDestructive(
+      'Sign out of publik?',
+      'MacroSnap will ask you to sign in with publik the next time it opens. Your logs stay on this phone.',
+      'Sign out',
+      async () => {
+        await signOut();
+        setPublikNote('Signed out of publik. MacroSnap will ask you to sign in the next time it opens.');
+      },
+    );
 
   const spec = getModelSpec(modelId);
   const keyForSelected = spec.provider === 'google' ? storedGemini : storedAnthropic;
@@ -461,6 +484,52 @@ export default function SettingsScreen() {
           style={{ marginTop: SPACE.sm }}
         />
       </Card>
+
+      {PUBLIK_ON ? (
+        <Card style={{ marginBottom: SPACE.md }}>
+          <H2>publik</H2>
+          <Muted>MacroSnap is listed on publik, and you sign in with your publik account when it opens.</Muted>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: SPACE.md }}>
+            <View style={{ flex: 1, paddingRight: SPACE.md }}>
+              <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>Count app use</Text>
+              <Muted>Tells publik when MacroSnap is open, so it can count its users. Nothing you log is sent.</Muted>
+            </View>
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityLabel="Count app use"
+              accessibilityState={{ checked: countUse }}
+              onPress={toggleCountUse}
+              style={[
+                styles.toggle,
+                {
+                  backgroundColor: countUse ? t.accent : t.cardAlt,
+                  borderColor: countUse ? t.accent : t.border,
+                },
+              ]}>
+              <View
+                style={[
+                  styles.knob,
+                  {
+                    backgroundColor: countUse ? t.accentText : t.textFaint,
+                    alignSelf: countUse ? 'flex-end' : 'flex-start',
+                  },
+                ]}
+              />
+            </Pressable>
+          </Row>
+          {publikNote ? (
+            <View style={{ marginTop: SPACE.md }}>
+              <Banner tone="info">{publikNote}</Banner>
+            </View>
+          ) : null}
+          <Button
+            title="Sign out of publik"
+            variant="secondary"
+            onPress={confirmPublikSignOut}
+            style={{ marginTop: SPACE.md }}
+          />
+        </Card>
+      ) : null}
 
       <Button title="Erase all data" variant="danger" onPress={confirmReset} />
     </Screen>

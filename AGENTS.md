@@ -423,3 +423,39 @@ build (`npx expo run:android --device` streams JS from Metro and breaks away fro
 (Windows, until 2026-11-21: JDK 17 at `C:\Program Files\Microsoft\jdk-17.0.20.8-hotspot`, SDK at `%LOCALAPPDATA%\Android\Sdk`.)
 
 Run `npx tsc --noEmit` before considering a change done.
+
+## publik (2026-12-04)
+
+MacroSnap is listed on publik (publikhq.com) as an Android phone app that people build from source. Every app there
+opens with Sign in with publik; publik counts signed-in users.
+
+- `src/publik/publik.ts` is publik's React Native module (publikhq.com/sdk/publik.rn.md), kept as one file: publik's
+  scan reads it for `/api/v1/installs`, `/api/v1/telemetry`, `app_opened` and `APP_SLUG = "macrosnap"` in code.
+  `USES_AI = false`: MacroSnap's AI stays on the person's own keys, and publik only signs in and counts use. The one
+  MacroSnap addition is `countUseOn()` for Settings. `PublikSignIn.tsx` is publik's in-app web view, unchanged.
+- `PublikGate` wraps the root `<Stack>`, `AiBubble` and `VoiceLayer` inside `DbErrorGate` in `_layout.tsx`. The
+  navigator mounts once, after the gate (like a font-loading gate), and is never unmounted afterwards, so the
+  never-unmount rule above still holds: `signOut()` takes effect at the next start. `useNotificationLinks` already
+  waits for the navigator. On every launch the gate reads `GET /wallet` (15 s deadline); a phone that signed in
+  before opens at once when publik can't be reached.
+- The web build has no gate: `PublikGate.web.tsx` passes straight through and `account.web.ts` hides the Settings
+  card, so the iPhone PWA and the browser suites are unchanged.
+- Settings (Android): **Count app use** (`setCountUse`) and **Sign out of publik** (`signOut`, asks first).
+- App token: `EXPO_PUBLIC_PUBLIK_APP_TOKEN` in the committed `.env`. It is public by design and baked into the bundle at
+  build time. **Never put a private key in `.env`**: the file is committed, and every `EXPO_PUBLIC_` value is baked into
+  the APK and the web bundle (`settings.ts` reads `EXPO_PUBLIC_USDA_API_KEY`, so a real USDA key there would ship).
+- Proof: a release build opens on **Sign in with publik** (phones have no `PUBLIK_SELF_TEST`); in a development build,
+  `console.log(await selfTest())` prints `publik self-test: ok macrosnap 1.0.0`. Never print or log a `pk_` key.
+
+publik's standard block, for reference (MacroSnap does not call publik API):
+
+## publik API
+- Base URL: https://publikhq.com/api/v1 (OpenAI Chat Completions, Responses, Anthropic Messages)
+- Models: publik-fast, publik-balanced, publik-smart or a vendor/model name from GET /models; never a bare model name
+- Sign in with publik: the publik module's gate runs at start-up, before the first screen; it also sends usage telemetry. The sign-in runs inside the app (embed_url), never in a browser
+- Key: per-install `pk_` from POST /installs, stored in expo-secure-store by the module
+- App token: EXPO_PUBLIC_PUBLIK_APP_TOKEN in the committed .env (public by design)
+- 402: show error.message; a phone app shows no plan and no price
+- Show use: GET /wallet used_percent or prepaid_remaining_percent, never money
+- Never print or log a key
+- Docs: https://publikhq.com/llms.txt, https://publikhq.com/developers, https://publikhq.com/skills/api.md
