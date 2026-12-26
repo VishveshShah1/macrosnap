@@ -35,8 +35,7 @@ export const DISHES = [
     name: 'Dahi',
     aliases: [
       'dahi homemade', 'homemade dahi', 'homemade curd', 'home made curd', 'ghar nu dahi', 'ghar ka dahi', 'plain dahi',
-      'plain curd', 'curd', 'indian curd', 'indian yogurt', 'whole milk curd', 'દહીં', 'દહી', 'दही', 'घर का दही',
-    ],
+      'plain curd', 'curd', 'indian curd', 'indian yogurt', 'whole milk curd', 'દહીં', 'દહી', 'दही', 'घर का दही', 'yogurt', 'plain yogurt'],
     group: 'Chutneys, pickles and sides',
     processing: 'whole',
     refined_carbs: false,
@@ -397,8 +396,7 @@ export const DISHES = [
       'methiya keri', 'methi keri', 'methia keri nu athanu', 'methiya keri nu athanu', 'methi keri nu athanu',
       'methia nu athanu', 'methia keri pickle', 'gujarati mango pickle', 'gujarati aam ka achar', 'methi aam ka achar',
       'mango methi pickle', 'મેથીયા કેરી', 'મેથિયા કેરી', 'મેથીયા કેરીનું અથાણું', 'મેથી કેરીનું અથાણું', 'मेथी आम का अचार',
-      'गुजराती आम का अचार',
-    ],
+      'गुजराती आम का अचार', 'athanu', 'keri nu athanu'],
     group: 'Chutneys, pickles and sides',
     processing: 'processed', // salted and preserved in oil
     refined_carbs: false,
@@ -487,8 +485,7 @@ const KACHUMBER = {
   aliases: [
     'kachumbar', 'kachumber salad', 'kachumbar salad', 'kachumber salaad', 'cachumber', 'kuchumber', 'kachoombar',
     'onion tomato cucumber salad', 'cucumber tomato onion salad', 'indian chopped salad', 'કચુંબર', 'कचुंबर', 'कचूमर',
-    'कचुंबर सलाद',
-  ],
+    'कचुंबर सलाद', 'green salad', 'onion salad', 'salad', 'kheera salad', 'veg salad', 'vegetable salad', 'mixed salad', 'garden salad', 'cucumber tomato salad', 'salad plate'],
   group: 'Chutneys, pickles and sides',
   processing: 'whole',
   refined_carbs: false,

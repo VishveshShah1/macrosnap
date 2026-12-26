@@ -43,7 +43,8 @@ const TIERS = {
     dir: 'tier4',
     groups: [
       'South Indian tiffin', 'South Indian rice', 'Sambar, rasam and sides', 'Breads', 'Maharashtrian', 'Bengali',
-      'Biryani and pulao', 'Curries from across India', 'Indo-Chinese', 'Street food and chaat', 'Mithai and sweets', 'Drinks', 'Plates',
+      'Odia, Assamese and Northeast', 'Biryani and pulao', 'Curries from across India', 'Indo-Chinese', 'Street food and chaat', 'Mithai and sweets', 'Drinks',
+      'Fruit and plain foods', 'Oats, eggs and salads', 'Packaged snacks', 'Plates',
     ],
   },
 };
@@ -347,7 +348,8 @@ function build(spec) {
   const fibre = per100Normal.fiber_g ?? 0;
   const atwaterFibre = atwater - 2 * fibre;
   const off = (e) => Math.abs(e - per100Normal.kcal) / per100Normal.kcal;
-  if (off(atwater) > 0.15 && off(atwaterFibre) > 0.15)
+  // Under 5 kcal (plain tea, black coffee) the 15% would be a fraction of a kcal: rounding, not a wrong number.
+  if (per100Normal.kcal >= 5 && off(atwater) > 0.15 && off(atwaterFibre) > 0.15)
     problems.push(`kcal ${per100Normal.kcal.toFixed(0)} vs 4P+4C+9F ${atwater.toFixed(0)} (fibre at 2: ${atwaterFibre.toFixed(0)})`);
   // Cooked forms (dal, rice) count at their cooked weight here: the water they took up is already in them.
   const intake = parts.reduce((a, p) => a + p.grams, 0) + (spec.yield.water_g ?? 0);
@@ -526,7 +528,15 @@ const fatsTs = `export const INDIAN_FATS: Record<IndianFatType, { label: string;
   2,
 )};\n`;
 
-const dishesTs = `export const INDIAN_DISHES: IndianDish[] = ${JSON.stringify(built.map((b) => b.out), null, 2)};\n`;
+// In parts: TypeScript can't check one array literal of more than about a thousand dishes ("union type that is too
+// complex to represent").
+const PART = 250;
+const parts = [];
+for (let i = 0; i < built.length; i += PART) parts.push(built.slice(i, i + PART).map((b) => b.out));
+const dishesTs = [
+  ...parts.map((p, i) => `const PART_${i + 1}: IndianDish[] = ${JSON.stringify(p, null, 2)};\n`),
+  `export const INDIAN_DISHES: IndianDish[] = [${parts.map((_, i) => `...PART_${i + 1}`).join(', ')}];\n`,
+].join('\n');
 // An add-on is one of the cooking fats (`fat`) or one plain ingredient (`ingredient`), logged by the spoon or piece.
 const addonsOut = ALL_ADDONS.map((a) => {
   const src = a.fat ? FATS[a.fat] : ING[a.ingredient];

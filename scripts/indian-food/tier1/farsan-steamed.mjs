@@ -264,8 +264,7 @@ export const DISHES = [
     aliases: [
       'dudhi muthiya', 'dudhi na muthiya', 'dudhi muthia', 'doodhi muthiya', 'doodhi na muthiya', 'lauki muthiya',
       'lauki ke muthiya', 'bottle gourd muthiya', 'steamed dudhi muthiya', 'દૂધીના મુઠીયા', 'દૂધી મુઠીયા', 'दूधी मुठिया',
-      'लौकी मुठिया',
-    ],
+      'लौकी मुठिया', 'muthiya'],
     group: 'Farsan, steamed',
     processing: 'processed',
     refined_carbs: false, // about a third of the carbohydrate is semolina, rice and sugar; most is atta and besan

@@ -38,12 +38,12 @@ export const DISHES = [
     fat: PAN(5), moisture: 38, how: 'Assumed 38% water, as aloo paratha.', whole: true, serve: [['paratha', 1 / 5, '1 paratha']],
     note: TSP + ' The recipe is for cauliflower and peas; the same weight of filling (180 g) is counted as all peas.',
   }),
-  pair('Egg paratha', B, ['egg paratha', 'anda paratha', 'egg roti', 'egg lachha paratha', 'mutta parotta', 'अंडा पराठा', 'ઈંડા પરાઠા'], {
+  pair('Egg paratha', B, ['egg paratha', 'anda paratha', 'egg roti', 'egg lachha paratha', 'अंडा पराठा', 'ઈંડા પરાઠા'], {
     a: ['https://simpleindianmeals.com/egg-paratha/', { egg: 220, onion: 80, tomato: 90, fat: 14, atta: 70, water: 32, salt: null }],
     fat: { type: 'sunflower_oil', heavy_factor: 1.8 }, moisture: 58, how: 'Assumed 58% water: a two-egg omelette with onion and tomato on a wheat roti.', whole: true, serve: [['paratha', 1 / 2, '1 egg paratha (2 eggs)']],
     note: 'The recipe’s two ready rotis are counted as 35 g of atta each.',
   }),
-  pair('Mughlai paratha', B, ['mughlai paratha', 'moglai porota', 'mughlai porota', 'moghlai paratha', 'baida roti', 'baida paratha', 'মোগলাই পরোটা', 'मुगलई पराठा'], {
+  pair('Mughlai paratha', B, ['mughlai paratha', 'moglai porota', 'mughlai porota', 'moghlai paratha', 'baida paratha', 'মোগলাই পরোটা', 'मुगलई पराठा'], {
     a: ['https://www.nehascookbook.com/veg-mughlai-paratha-how-to-make-mughlai-paratha-moglai-porota/', { atta: 120, maida: 125, oil_in_dough_sunflower: 27, water: 120, onion: 80, ginger: 7.5, garlic: 7.5, green_chilli: 8, carrot: 64, cabbage: 80, bell_pepper: 74.5, chilli_powder: 1.8, coriander_powder: 1.8, turmeric: 0.75, cumin: 1.05, salt: null, paneer: 100 }],
     fat: takesUp(6.5, 9, 14.5), moisture: 38, how: 'Assumed 38% water: a thin fried parcel of vegetables and paneer.', serve: [['paratha', 1 / 6, '1 paratha']],
     note: 'The frying oil is puri’s uptake. This is the paneer and vegetable kind; an egg or keema one has more protein.', src: [PURI],

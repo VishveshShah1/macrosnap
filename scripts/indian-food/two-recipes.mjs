@@ -86,6 +86,8 @@ export function pair(name, group, aliases, o) {
     .filter(([, g]) => Math.abs(g) >= 0.05)
     .map(([k, g]) => [k, round(g, Math.abs(g) < 10 ? 2 : 1), ...(o.cold ? ['none'] : [])]);
   const raw = batch.reduce((s, [, g]) => s + g, 0);
+  // A recipe's pan fat with no `fat` option would silently vanish from the dish.
+  if (fatG > 0 && o.fat === undefined) throw new Error(`${name}: the recipes give ${fatG} g of pan fat, but no fat option says what kind`);
   const fat = !o.fat ? null : isFried ? o.fat : { type: o.fat.type, g: o.fat.g ?? fatG, ...(o.fat.heavy_g ? { heavy_g: o.fat.heavy_g } : { heavy_factor: o.fat.heavy_factor ?? 2 }) };
   if (fat && !isFried && !(fat.g > 0)) throw new Error(`${name}: no fat in either recipe`);
   const how = o.how ?? 'Assumed from the weights that go in.';
@@ -122,6 +124,8 @@ export function pair(name, group, aliases, o) {
 /** A plate or a filled bun: other dishes of this library put together (`parts`: [key or '@dish', grams]), making `n`. */
 export function plate(name, group, aliases, { parts, fat = null, unit = 'plate', n = 1, label, loss = 0, water = 0, how, note, src, id, refined = true, extra = [] }) {
   const total = parts.reduce((s, [, g]) => s + g, 0) + (fat?.g ?? 0);
+  // One recipe says so; one label or USDA row is a measurement, not a recipe.
+  const only = src.length === 1 && !/openfoodfacts|^USDA/.test(src[0].url ?? src[0].cite) && !/Only one home recipe/.test(note ?? '') ? 'Only one home recipe was found.' : '';
   return {
     id: id ?? name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
     name, aliases, group, processing: 'processed', refined_carbs: refined,
@@ -129,7 +133,7 @@ export function plate(name, group, aliases, { parts, fat = null, unit = 'plate',
     cook: {}, fat,
     yield: { ...(water ? { water_g: water, loss_pct: loss } : { base_g: round((total - (fat?.g ?? 0)) * (1 - loss / 100)) }), how: how ?? 'The parts as served, put together: nothing more cooks off.' },
     servings: [{ unit, label: label ?? `1 ${unit}`, share: 1 / n, source: n === 1 ? 'The parts as served' : `The parts make ${n}` }, ...extra],
-    ...(note ? { estimated: note } : {}),
+    ...(note || only ? { estimated: [note, only].filter(Boolean).join(' ') } : {}),
     sources: src,
   };
 }

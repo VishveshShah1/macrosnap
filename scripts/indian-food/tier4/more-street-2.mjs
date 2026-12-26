@@ -26,7 +26,7 @@ export const DISHES = [
     main: 'pav', a: ['https://www.sharmispassions.com/bun-maska-recipe/', { pav: 100, fat: 50, condensed_milk: 38.25, sugar: 8 }], b: ['https://www.vegrecipesofindia.com/bun-maska/', { fat: 56.8, sugar: 5.2, cream: 15, water: 1.25, pav: 105 }],
     fat: { type: 'butter', heavy_factor: 1.5 }, loss: 0, how: 'Put together, nothing cooks off.', cold: true, refined: true, serve: [['bun', 1 / 2, '1 bun maska']],
   }),
-  pair('Cheese chutney sandwich', S, ['cheese chutney sandwich', 'cheese grilled sandwich', 'grilled cheese sandwich', 'cheese sandwich', 'cheese toast sandwich', 'veg cheese sandwich', 'veg cheese grilled sandwich', 'चीज़ सैंडविच', 'ચીઝ સેન્ડવીચ', 'ચીઝ ગ્રીલ સેન્ડવીચ'], {
+  pair('Cheese chutney sandwich', S, ['cheese chutney sandwich', 'grilled cheese sandwich', 'cheese sandwich', 'cheese toast sandwich', 'veg cheese sandwich', 'चीज़ सैंडविच', 'ચીઝ સેન્ડવીચ', 'ચીઝ ગ્રીલ સેન્ડવીચ'], {
     a: ['https://www.funfoodfrolic.com/cheese-chutney-sandwich-recipe/', { coriander_leaves: 24, green_chilli: 8, garlic: 6, cumin: 4.2, water: 22.5, white_bread: 324, cheese_processed: 240, butter_salted: 56.8, salt: 2 }],
     fat: null, loss: 8, how: GRILL, refined: true, serve: [['sandwich', 1 / 6, '1 sandwich (2 slices)']], note: 'Counted as processed cheese slices.',
   }),
@@ -57,7 +57,7 @@ export const DISHES = [
     fat: null, loss: 10, how: 'The pasta’s cooking water is included; the milk sauce thickens by about 10% (assumed).', refined: true, serve: [['plate', { g: 270 }, '1 plate', 'Assumed']],
     note: 'Dry pasta counted as USDA’s dry wheat noodles.',
   }),
-  pair('Khow suey', S, ['khow suey', 'khao suey', 'khausa', 'khaosa', 'khawsa', 'surti khawsa', 'surti khausa', 'khauswe', 'burmese khow suey', 'veg khow suey', 'खाउसे', 'ખાવસા', 'સુરતી ખાવસા'], {
+  pair('Khow suey', S, ['khow suey', 'khao suey', 'khausa', 'khaosa', 'khawsa', 'surti khawsa', 'surti khausa', 'khauswe', 'burmese khow suey', 'veg khow suey', 'खाउसे', 'ખાવસા', 'સુરતી ખાવસા', 'khavsa', 'khavsa surti'], {
     a: ['https://www.cookwithmanali.com/instant-pot-khow-suey-vegan/', { noodles_wheat: 141.75, ginger: 12, garlic: 47.4, fat: 54.4, lemon_juice: 124, coriander_leaves: 8, turmeric: 1.5, red_chilli_dried: 3, mushroom: 127.58, carrot: 122, corn: 72.5, salt: 9, onion: 110, coconut_milk: 480, water: 860 }],
     fat: { type: 'sunflower_oil', heavy_factor: 1.6 }, loss: 10, how: 'A thin coconut curry over boiled noodles: about 10% boils off (assumed).', refined: true, serve: [['bowl', 1 / 4, '1 bowl']],
     note: 'One tin of full-fat and one of light coconut milk are counted as 480 g of coconut milk and water. Fried toppings are not counted: add a handful of sev or fried noodles.',
@@ -85,7 +85,7 @@ export const DISHES = [
     batch: [['puff_pastry', 100], ['salt', 0.8]], moisture: 7, refined: true, serve: [['piece', { g: 12 }, '1 khari', 'Assumed']],
     src: [usda(1899930, 'Khari', '35 to 40 g fat, 525 to 575 kcal'), { cite: 'USDA SR Legacy 172738, puff pastry, baked' }],
   }),
-  packet('Revdi', MITHAI, ['revdi', 'rewari', 'rewdi', 'revadi', 'til revdi', 'gud ki revdi', 'लखनवी रेवड़ी', 'रेवड़ी', 'રેવડી'], {
+  packet('Revdi', MITHAI, ['revdi', 'rewari', 'rewdi', 'revadi', 'til revdi', 'gud ki revdi', 'लखनवी रेवड़ी', 'रेवड़ी', 'રેવડી', 'rewri'], {
     batch: [['sesame', 28], ['sugar', 71], ['cardamom', 0.5]], moisture: 1.5, refined: true, serve: [['piece', { g: 5 }, '1 revdi', 'Assumed'], ['handful', { g: 28 }, '1 handful (28 g)', 'Label serving size']],
     note: 'No home recipe was found: the sesame is set by the label’s fat.', src: [off('8904063215352', 'Haldiram’s Rewari', '14 g fat, 450 kcal'), { cite: 'USDA SR Legacy, sesame seeds, whole, dried' }],
   }),

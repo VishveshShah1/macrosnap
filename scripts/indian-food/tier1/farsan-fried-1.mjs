@@ -22,8 +22,7 @@ export const DISHES = [
     name: 'Sev',
     aliases: [
       'plain besan sev', 'plain sev', 'besan sev', 'sadi sev',
-      'besan ki sev', 'gujarati sev', 'સેવ', 'સાદી સેવ', 'बेसन सेव', 'नमकीन सेव', 'बेसन की सेव',
-    ],
+      'besan ki sev', 'gujarati sev', 'સેવ', 'સાદી સેવ', 'बेसन सेव', 'नमकीन सेव', 'बेसन की सेव', 'surti sev'],
     group: 'Farsan, fried',
     processing: 'processed',
     refined_carbs: false,
@@ -201,8 +200,7 @@ export const DISHES = [
     aliases: [
       'dakor na gota', 'dakor gota', 'dakor na gota pakoda', 'methi gota', 'methi na gota pakoda', 'methi na bhajiya',
       'methi na bhajia', 'methi bhajiya', 'methi pakoda', 'methi pakora', 'methi ke pakode', 'fenugreek fritters',
-      'મેથીના ગોટા', 'ડાકોરના ગોટા', 'મેથીના ભજીયા', 'मेथी के पकोड़े', 'मेथी पकोड़ा', 'मेथी के गोटे',
-    ],
+      'મેથીના ગોટા', 'ડાકોરના ગોટા', 'મેથીના ભજીયા', 'मेथी के पकोड़े', 'मेथी पकोड़ा', 'मेथी के गोटे', 'gota', 'kumbhaniya bhajiya', 'kumbhaniya bhajia'],
     group: 'Farsan, fried',
     processing: 'processed',
     refined_carbs: false,

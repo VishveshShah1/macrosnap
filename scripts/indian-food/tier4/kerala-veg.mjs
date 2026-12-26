@@ -48,8 +48,7 @@ export const DISHES = [
     aliases: [
       'beans poriyal tamil', 'பீன்ஸ் பொரியல்', 'green beans poriyal', 'french beans poriyal',
       'beans palya', 'ಬೀನ್ಸ್ ಪಲ್ಯ', 'beans thoran', 'beans fry', 'beans coconut stir fry', 'green beans coconut stir fry',
-      'south indian beans stir fry', 'बीन्स पोरियल', 'बीन्स पोरियाल',
-    ],
+      'south indian beans stir fry', 'बीन्स पोरियल', 'बीन्स पोरियाल', 'poriyal'],
     group: 'Sambar, rasam and sides',
     processing: 'whole',
     refined_carbs: false,
@@ -87,8 +86,7 @@ export const DISHES = [
     aliases: [
       'cabbage thoran kerala', 'kerala cabbage thoran', 'കാബേജ് തോരൻ', 'muttaikose poriyal',
       'muttakose poriyal', 'முட்டைக்கோஸ் பொரியல்', 'cabbage poriyal', 'cabbage palya', 'ಎಲೆಕೋಸು ಪಲ್ಯ',
-      'kerala cabbage stir fry', 'cabbage coconut stir fry', 'cabbage with coconut', 'कैबेज थोरन',
-    ],
+      'kerala cabbage stir fry', 'cabbage coconut stir fry', 'cabbage with coconut', 'कैबेज थोरन', 'thoran'],
     group: 'Sambar, rasam and sides',
     processing: 'whole',
     refined_carbs: false,

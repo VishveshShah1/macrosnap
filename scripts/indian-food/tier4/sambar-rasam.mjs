@@ -103,8 +103,7 @@ export const DISHES = [
     aliases: [
       'thakkali rasam', 'tomato rasam soup', 'tamatar rasam', 'tomato saaru', 'tomato charu', 'tomato chaaru',
       'tomato pepper rasam', 'south indian tomato soup', 'தக்காளி ரசம்', 'ಟೊಮೆಟೊ ಸಾರು', 'టమాటా చారు', 'തക്കാളി രസം',
-      'टमाटर रसम',
-    ],
+      'टमाटर रसम', 'rasam', 'tomato saar'],
     group: 'Sambar, rasam and sides',
     processing: 'whole',
     refined_carbs: false,

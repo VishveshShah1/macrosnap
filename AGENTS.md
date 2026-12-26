@@ -80,7 +80,7 @@ results). Rebuild instructions: `scripts/usda/README.md`.
 
 ## Indian dishes (2026-12)
 
-`src/data/indianDishes.ts` is **generated** (814 entries) by `scripts/build-indian-dishes.mjs` from the specs in
+`src/data/indianDishes.ts` is **generated** (1374 entries) by `scripts/build-indian-dishes.mjs` from the specs in
 `scripts/indian-food/`; never hand-edit it. Method, list and spec guide: `docs/indian-food/`. After a change run the build, then
 `node scripts/indian-food/doc-tables.mjs`, then `node e2e/unit.js` (it catches a name on two dishes).
 
@@ -88,6 +88,7 @@ results). Rebuild instructions: `scripts/usda/README.md`.
   bhaat, thalis) are logged as their parts through `plateItems()`; anything new that puts a library food on a card must use
   `libraryItemToFoods()` (plural). Meals go through `openPlates()`, so a part named or seen beside its plate isn't counted twice.
 - A meal with one unknown food goes whole to the AI estimator; never drop the unknown part.
+- The build writes the list in parts of 250: `tsc` fails on one array literal of more than about a thousand dishes (TS2590).
 
 ## MyNetDiary-parity features (2026-10)
 

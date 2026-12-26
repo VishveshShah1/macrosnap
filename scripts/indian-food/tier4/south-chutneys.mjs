@@ -169,8 +169,7 @@ export const DISHES = [
     name: 'Idli podi',
     aliases: [
       'idly podi', 'idli milagai podi', 'idly milagai podi', 'milagai podi', 'molaga podi', 'molagapodi', 'gunpowder',
-      'gun powder', 'idli gunpowder', 'idli karam podi', 'idli karam', 'chutney powder for idli', 'இட்லி மிளகாய் பொடி', 'இட்லி பொடி', 'इडली पोडी',
-    ],
+      'gun powder', 'idli gunpowder', 'idli karam podi', 'idli karam', 'chutney powder for idli', 'இட்லி மிளகாய் பொடி', 'இட்லி பொடி', 'इडली पोडी', 'podi'],
     group: 'Sambar, rasam and sides',
     processing: 'whole',
     refined_carbs: false,

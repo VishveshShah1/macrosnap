@@ -28,7 +28,7 @@ export const DISHES = [
     main: 'paneer', a: ['https://www.vegrecipesofindia.com/paneer-handi-recipe/', { cashews: 25.8, water: 180, fat: 25.6, cinnamon: 1, cloves: 0.2, cardamom: 0.4, onion: 53.33, ginger: 2.5, garlic: 2.5, green_chilli: 4, coriander_leaves: 3, tomato: 90, turmeric: 0.75, chilli_powder: 0.45, milk_powder: 5.33, paneer: 200, salt: null }], b: ['https://www.subbuskitchen.com/paneer-kolhapuri-no-onion-no-garlic/', { sesame: 9, cinnamon: 1, black_pepper: 1.15, coconut_fresh: 10, cloves: 0.3, cumin: 4.2, fennel_seed: 2, paneer: 200, tomato: 300, cashews: 8.6, chilli_powder: 1.8, coriander_powder: 0.9, turmeric: 0.75, ginger: 6, green_chilli: 8, coriander_leaves: 1, salt: 6, fat: 39.2, water: 180 }],
     fat: oil(2, 'ghee'), loss: 15, how: GRAVY, serve: bowl(),
   }),
-  pair('Kaju masala', P, ['kaju masala', 'kaju curry', 'cashew curry', 'kaju butter masala', 'khoya kaju', 'kaju paneer masala', 'काजू मसाला', 'काजू करी', 'કાજુ મસાલા', 'કાજુ કરી'], {
+  pair('Kaju masala', P, ['kaju masala', 'kaju curry', 'cashew curry', 'kaju butter masala', 'khoya kaju', 'kaju paneer masala', 'काजू मसाला', 'काजू करी', 'કાજુ મસાલા', 'કાજુ કરી', 'kaju paneer'], {
     main: 'cashews', a: ['https://www.cookwithmanali.com/kaju-masala-curry/', { fat: 35, cashews: 140, cinnamon: 1, cloves: 0.35, cumin: 2.1, red_chilli_dried: 1.35, onion: 170, garlic: 28, ginger: 16, tomato: 375, coriander_powder: 1.8, fennel_seed: 1.5, salt: 4.5, sugar: 4.2, water: 210, yogurt: 45.94, cream: 37.5 }], b: ['https://www.spiceupthecurry.com/restaurant-style-kaju-curry-recipe-cashew-curry/', { fat: 55.5, onion: 150, ginger: 3, green_chilli: 6, cashews: 137, tomato: 300, cloves: 0.4, cinnamon: 1, turmeric: 0.75, coriander_powder: 5.4, chilli_powder: 1.8, cream: 59.5, water: 120, coriander_leaves: 4, salt: null }],
     fat: oil(1.7), loss: 18, how: 'About 18% cooks off (assumed).', serve: bowl(200),
   }),
@@ -41,7 +41,7 @@ export const DISHES = [
     fat: oil(1.7), loss: 18, how: GRAVY, serve: [['katori', { g: 220 }, '1 katori with 2 koftas', 'Assumed']],
     note: 'About 30 g of frying oil is counted as taken up by the koftas (assumed). The second recipe’s cup of cream is counted as ¼ cup.',
   }),
-  pair('Mushroom masala', P, ['mushroom masala', 'mushroom curry', 'mushroom sabzi', 'mushroom gravy', 'mushroom butter masala', 'dhingri masala', 'khumb masala', 'मशरूम मसाला', 'મશરૂમ મસાલા', 'મશરૂમ નું શાક'], {
+  pair('Mushroom masala', P, ['mushroom masala', 'mushroom curry', 'mushroom sabzi', 'mushroom gravy', 'mushroom butter masala', 'dhingri masala', 'khumb masala', 'मशरूम मसाला', 'મશરૂમ મસાલા', 'મશરૂમ નું શાક', 'kadai mushroom', 'mushroom kadai'], {
     main: 'mushroom', a: ['https://mayuris-jikoni.com/2021/07/04/mushroom-masala/', { mushroom: 250, onion: 160, garlic: 17, ginger: 2, green_chilli: 3.1, fat: 27.2, cashews: 17.2, tomato_puree_canned: 250, turmeric: 1.5, sugar: 2.1, salt: 6, water: 120, coconut_fresh: 20, coriander_leaves: 3 }], b: ['https://sinfullyspicy.com/bhuna-mushroom-masala/', { mushroom: 500, fat: 72.67, onion: 195, greek_yogurt: 80, ginger: 7.5, garlic: 7.5, coriander_powder: 3.6, cumin: 1.05, turmeric: 0.75, chilli_powder: 4.05, tomato: 300, sugar: 0.8, salt: 6, cloves: 0.4, cardamom: 0.6, water: 60 }],
     fat: oil(), loss: 22, how: 'Mushrooms give up water: about 22% cooks off (assumed).', whole: true, serve: bowl(200),
   }),
@@ -107,7 +107,7 @@ export const DISHES = [
     main: 'chicken_breast', a: ['https://pipingpotcurry.com/chicken-saag-pressure-cooker/', { spinach: 283.5, chicken_breast: 453.6, fat: 40, cumin: 1.05, ginger: 6, garlic: 18, onion: 150, tomato: 70, water: 60, cream: 30, turmeric: 0.75, coriander_powder: 3.6, red_chilli_dried: 0.77, salt: 6 }], b: ['https://ministryofcurry.com/saag-chicken/', { spinach: 453.6, chicken_breast: 680.4, fat: 27.2, cumin: 2.1, onion: 110, tomato: 100, garlic: 24, ginger: 12, green_chilli: 8, turmeric: 0.75, coriander_powder: 3.6, salt: 15, cream: 59.5, water: 60 }],
     fat: oil(), loss: 22, how: THICK, whole: true, serve: bowl(220),
   }),
-  pair('Chicken malai tikka', T, ['malai tikka', 'chicken malai tikka', 'murgh malai tikka', 'malai chicken', 'reshmi kebab', 'chicken reshmi kebab', 'reshmi tikka', 'malai kebab', 'afghani chicken', 'मलाई टिक्का', 'મલાઈ ટિક્કા'], {
+  pair('Chicken malai tikka', T, ['malai tikka', 'chicken malai tikka', 'murgh malai tikka', 'malai chicken', 'reshmi kebab', 'chicken reshmi kebab', 'reshmi tikka', 'malai kebab', 'afghani chicken', 'मलाई टिक्का', 'મલાઈ ટિક્કા', 'malai chicken tikka'], {
     main: 'chicken_breast', a: ['https://www.ruchiskitchen.com/murgh-malai-tikka/', { chicken_breast: 453.6, lemon_juice: 15, salt: 3, cashews: 8.56, cardamom: 0.5, garlic: 8.5, ginger: 6, green_chilli: 3.1, cornstarch: 16, cumin: 2.1, chilli_powder: 1.8, greek_yogurt: 60, cheese_processed: 28.25, coriander_leaves: 1, cream: 45, fat: 27.2 }], b: ['https://flavoursofmykitchen.com/chicken-malai-tikka-recipe/', { chicken_breast: 250, almonds: 10.8, green_chilli: 14, garlic: 16.5, ginger: 6, cream: 60, yogurt: 60, black_pepper: 0.57, cardamom: 0.5, salt: null }],
     fat: oil(1.8), loss: 26, how: ROAST, serve: [['piece', { g: 28 }, '1 piece', 'Assumed'], ['plate', { g: 170 }, '1 plate (6 pieces)', 'Assumed']],
   }),

@@ -95,8 +95,7 @@ export const DISHES = [
     aliases: [
       'fried papad', 'papad fried', 'talelo papad', 'talela papad', 'fried urad papad', 'fried papadum', 'poppadom',
       'poppadoms', 'pappadum', 'pappadums', 'fried poppadom', 'ready to eat poppadoms', 'તળેલો પાપડ', 'तला पापड़',
-      'तला हुआ पापड़',
-    ],
+      'तला हुआ पापड़', 'papad fry'],
     group: 'Chutneys, pickles and sides',
     processing: 'processed',
     refined_carbs: false,
@@ -181,8 +180,7 @@ export const DISHES = [
     name: 'Masala chai',
     aliases: [
       'chai', 'masala tea', 'masala chai with milk', 'masala chai with milk and sugar', 'chai with milk', 'indian chai', 'indian masala tea', 'milk tea',
-      'gujarati chai', 'adrak elaichi chai', 'masala wali chai', 'ચા', 'મસાલા ચા', 'चाय', 'मसाला चाय',
-    ],
+      'gujarati chai', 'adrak elaichi chai', 'masala wali chai', 'ચા', 'મસાલા ચા', 'चाय', 'मसाला चाय', 'gur wali chai', 'gud wali chai'],
     group: 'Drinks',
     processing: 'whole',
     refined_carbs: false, // the milk's lactose is more of the carbohydrate than the added sugar

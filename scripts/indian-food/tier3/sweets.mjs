@@ -215,8 +215,7 @@ export const DISHES = [
     aliases: [
       'meethe chaawal', 'mithe chawal', 'meetha chawal', 'mitha chawal', 'mithe chaul', 'meethe chawal zarda', 'zarda',
       'zarda pulao', 'zarda rice', 'kesar chawal', 'kesariya chawal', 'ਮਿੱਠੇ ਚੌਲ', 'ਜ਼ਰਦਾ', 'मीठे चावल', 'मीठा चावल',
-      'ज़र्दा', 'जर्दा पुलाव', 'केसरिया चावल', 'sweet saffron rice', 'indian sweet rice', 'saffron sweet rice',
-    ],
+      'ज़र्दा', 'जर्दा पुलाव', 'केसरिया चावल', 'sweet saffron rice', 'indian sweet rice', 'saffron sweet rice', 'modur pulav', 'gur ke chawal', 'jaggery rice'],
     group: 'Sweets',
     processing: 'processed',
     refined_carbs: true, // white rice and added sugar are nearly all the carbohydrate
@@ -262,8 +261,7 @@ export const DISHES = [
     aliases: [
       'malai kulfi', 'kulfi malai', 'matka kulfi', 'kesar pista kulfi', 'badam pista kulfi', 'punjabi kulfi',
       'ਕੁਲਫੀ', 'ਕੁਲਫ਼ੀ', 'ਮਲਾਈ ਕੁਲਫੀ', 'कुल्फी', 'मलाई कुल्फी', 'मटका कुल्फी', 'kulfi ice cream', 'malai kulfi ice cream',
-      'indian ice cream',
-    ],
+      'indian ice cream', 'kulfi stick'],
     group: 'Sweets',
     processing: 'processed',
     refined_carbs: true, // the added sugar is over half the carbohydrate; the rest is milk sugar

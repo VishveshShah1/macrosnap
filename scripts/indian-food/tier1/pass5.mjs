@@ -1,0 +1,39 @@
+// Tier 1, fifth 2026-12-26 pass: Gujarati dishes a second list of names showed were missing.
+import { pair, plate, friedRange } from '../two-recipes.mjs';
+
+const oil = (heavy_factor = 1.8, type = 'groundnut_oil') => ({ type, heavy_factor });
+
+export const DISHES = [
+  plate('Turiya patra', 'Shaak, dry', ['turiya patra', 'turiya patra nu shaak', 'turia patra', 'turiya patra shaak', 'ridge gourd patra', 'patra nu shaak', 'patra turiya', 'तुरिया पात्रा', 'તુરિયા પાત્રા', 'તુરીયા પાતરાનું શાક', 'પાતરાનું શાક'], {
+    parts: [['ridge_gourd', 640], ['@patra', 300], ['coconut_fresh', 15], ['cashews', 17], ['raisins', 18], ['sugar', 13], ['lemon_juice', 15], ['coriander_leaves', 4], ['salt', 5]], fat: { type: 'groundnut_oil', g: 27, heavy_factor: 1.8 }, unit: 'katori', n: 5.6, label: '1 katori (150 g)', loss: 16, how: 'Cooked covered: about 16% goes (assumed).',
+    note: 'The recipe’s 3 rolls of patra (about 2 cups cut up) are counted as 300 g; the gourd is 750 g before peeling.', src: [{ cite: 'Cooking Carnival, Turiya Patra Nu Shak', url: 'https://www.cookingcarnival.com/turiya-patra-nu-shak/' }],
+  }),
+  pair('Trevti dal', 'Dal and kadhi', ['trevti dal', 'trevti', 'trevati dal', 'tran dal', 'teen dal', 'three lentil dal', 'triveni dal', 'tuver moong chana dal', 'त्रेवटी दाल', 'त्रिवेणी दाल', 'ત્રેવટી દાળ', 'ત્રેવટી'], {
+    main: 'tuvar_dal', a: ['https://simpleindianmeals.com/gujarati-trevti-dal/', { tuvar_dal: 51, chana_dal: 50, moong_dal: 52, ginger: 5, lime_juice: 15, coriander_leaves: 3, turmeric: 1.5, salt: null, water: 720, fat: 27 }], fat: oil(1.8), loss: 12, how: 'About 12% boils off (assumed).', whole: true, serve: [['katori', { g: 205 }, '1 katori (200 ml)', 'As this library’s other dals'], ['bowl', { g: 308 }, '1 bowl (300 ml)', 'Assumed']], note: 'The water is assumed (3 cups).',
+  }),
+  pair('Kachariyu', 'Sweets', ['kachariyu', 'kachariya', 'kacharyu', 'til kachariyu', 'black sesame kachariyu', 'kala til nu kachariyu', 'sani', 'til ni sani', 'saani', 'कचरियु', 'કચરિયું', 'કાળા તલનું કચરિયું', 'સાની'], {
+    main: 'sesame', a: ['https://pistachiodoughnut.com/?p=5788', { sesame: 144, jaggery: 100, dates: 40, coconut_dry: 10, almonds: 18, cashews: 17, melon_seeds: 18, poppy_seed: 4, dry_ginger: 3 }], b: ['https://www.archanaskitchen.com/recipe/gujarati-kachariyu-recipe-traditional-spiced-sesame-and-coconut-ladoos-with-dates-and-figs', { sesame: 144, jaggery: 100, dates: 96, dry_figs: 44, coconut_dry: 60, almonds: 36, melon_seeds: 36, dry_ginger: 2, ghee_in_dough: 26 }], fat: null, water: 0, loss: 0, how: 'Pounded, not cooked.', whole: true, refined: true, serve: [['spoon', { g: 20 }, '1 heaped tablespoon', 'Assumed'], ['ladoo', { g: 30 }, '1 ladoo-sized piece', 'Assumed']],
+  }),
+  pair('Lasan nu shaak', 'Shaak with rasa', ['lasan nu shaak', 'lasan kali nu shaak', 'akhu lasan nu shaak', 'aakha lasan nu shaak', 'kathiyawadi lasan nu shaak', 'garlic sabzi', 'garlic curry', 'lehsun ki sabzi', 'lasun ki sabzi', 'लहसुन की सब्जी', 'લસણનું શાક', 'આખા લસણનું શાક'], {
+    main: 'garlic', a: ['https://www.nehascookbook.com/lasan-kali-nu-shaak-recipe-lasun-ki-sabzi-lehsun-ki-sabji/', { garlic: 150, onion: 120, tomato: 190, jaggery: 4, chilli_powder: 5, coriander_powder: 2, cumin: 2, sev: 60, ghee_in_dough: 26, salt: null, water: 360, fat: 27 }], fat: oil(1.6), loss: 20, how: 'About a fifth boils off (assumed).', serve: [['katori', { g: 150 }, '1 katori (150 g)', 'Assumed']], note: 'The recipe’s cup of gathiya on top is counted as 60 g of sev.',
+  }),
+  pair('Surti anda ghotala', 'Breakfast and street snacks', ['egg ghotala', 'egg gotala', 'anda ghotala', 'surti egg ghotala', 'surti egg gotala', 'surti anda ghotala', 'ghotala', 'gotalo', 'egg gotalo', 'eeda ghotalo', 'अंडा घोटाला', 'एग घोटाला', 'એગ ઘોટાળો', 'ઈંડા ઘોટાળો', 'સુરતી એગ ઘોટાળો'], {
+    main: 'egg', a: ['https://www.archanaskitchen.com/recipe/delicious-breakfast-anda-ghotala-recipe-with-butter-pav', { egg: 400, onion: 220, tomato: 200, garlic: 18, coriander_leaves: 4, chilli_powder: 5, salt: null, water: 60, fat: 33 }], fat: { type: 'butter', heavy_factor: 2 }, loss: 16, how: 'About 16% cooks off (assumed).', serve: [['plate', 0.25, '1 plate (2 eggs), without pav', 'The recipe serves 4']], note: 'Street stalls use two or three times the butter: pick “heavy”. Pav is extra (130 kcal each).',
+  }),
+  plate('Dahi cheeni', 'Breakfast and street snacks', ['dahi cheeni', 'dahi chini', 'dahi sakkar', 'dahi shakkar', 'curd and sugar', 'curd sugar', 'curd with sugar', 'dahi with sugar', 'sweet curd', 'दही चीनी', 'दही शक्कर', 'દહીં સાકર', 'દહીં ખાંડ'], {
+    parts: [['@dahi', 150], ['sugar', 12]], fat: null, unit: 'katori', n: 1, label: '1 katori (150 g dahi, 1 tablespoon sugar)', note: 'The amounts are assumed.', src: [{ cite: 'This library’s Dahi' }], refined: true,
+  }),
+  plate('Surti aloo puri', 'Breakfast and street snacks', ['surti aloo puri', 'aloo puri surti', 'surati aloo puri', 'surat aloo puri', 'randeri aloo puri', 'rander aloo puri', 'surti alu puri', 'aloo puri chaat', 'सूरती आलू पूरी', 'સુરતી આલુ પુરી', 'રાંદેરી આલુ પુરી'], {
+    parts: [['@puri', 60], ['@ragda', 120], ['@lili-chutney', 10], ['@sev', 12], ['onion', 15], ['jaggery', 4]], fat: null, unit: 'plate', label: '1 plate (6 small maida puri, ragda, chutneys, sev)', note: 'What goes on it follows the recipe; the amounts are assumed. The sour kokum chutney is counted by its jaggery. The wheat puri here stands in for the small maida ones.', src: [{ cite: 'Neha’s Cook Book, Surat famous aloo puri: what goes on it', url: 'https://www.nehascookbook.com/wprm_print/aloo-puri-recipe-surat-famous-aloo-puri-indian-street-food' }],
+  }),
+  pair('Lagan nu achaar', 'Chutneys, pickles and sides', ['lagan nu achaar', 'lagan nu achar', 'lagan nu achar parsi', 'parsi wedding pickle', 'gajar meva nu achaar', 'gajar mewa nu achar', 'carrot and dry fruit pickle', 'लगन नु अचार', 'લગન નું અચાર', 'ગાજર મેવાનું અચાર'], {
+    main: 'carrot', a: ['https://www.finedininglovers.com/explore/recipes/lagan-nu-achaar-indian-dry-fruit-pickle', { carrot: 400, sugar: 300, dried_apricots: 120, dates: 75, raisins: 40, vinegar: 150, ginger: 60, chilli_powder: 4, cumin: 2, coriander_powder: 4, salt: null, water: 30 }], b: ['https://www.parsicuisine.com/wedding-pickle-lagan-nu-achar-made-in-the-usa/', { carrot: 2000, sugar: 2000, jaggery: 250, raisins: 300, dried_apricots: 300, dates: 400, ginger: 50, garlic: 100, vinegar: 700, chilli_powder: 66, black_pepper: 14, coriander_powder: 12, salt: null }],
+    fat: null, moisture: 32, how: 'Cooked down until sticky: about 32% water (assumed).', refined: true, serve: [['tablespoon', { g: 20 }, '1 tablespoon', 'Assumed']],
+    note: 'The first recipe’s splash of wine is counted as water, and the second’s 100 g of dried bor as dates; its “1 bottle” of vinegar is taken as 700 ml. Whole dried chillies are counted as chilli powder, and garam masala as ground coriander.',
+  }),
+  pair('Kand puri', 'Farsan, fried', ['kand puri', 'surti kand puri', 'ratalu puri', 'kand na bhajiya', 'kand na bhajia', 'kand bhajiya', 'kand pakora', 'kand ke pakode', 'purple yam fritters', 'purple yam pakora', 'dumas na bhajiya', 'कंद पूरी', 'कंद के पकोड़े', 'કંદ પૂરી', 'કંદ પુરી', 'રતાળુ પૂરી', 'કંદના ભજીયા'], {
+    main: 'yam', a: ['https://www.sanjeevkapoor.com/Recipe/Kand-ke-Pakode-.html', { yam: 250, besan: 138, rice_flour: 8, black_pepper: 1, coriander_powder: 3.6, chilli_powder: 1.3, turmeric: 0.8, cumin: 1, lemon_juice: 10, salt: null, water: 130 }],
+    fat: friedRange(22.33, 27.33, 32.33, 'groundnut_oil'), moisture: 38, how: 'Deep-fried: about 38% water (assumed).', serve: [['piece', { g: 20 }, '1 slice', 'Assumed'], ['plate', { g: 120 }, '1 plate (6 slices)', 'Assumed']],
+    note: 'The fat figures are for onion pakoda, as for Bateta na bhajiya.',
+  }),
+];

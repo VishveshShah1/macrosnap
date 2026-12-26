@@ -27,8 +27,7 @@ export const DISHES = [
     aliases: [
       'chevda', 'poha chevdo', 'poha chevda', 'poha chivda', 'poha chiwda', 'poha no chevdo', 'pauva no chevdo',
       'pauaa no chevdo', 'patla poha chevdo', 'nylon poha chevdo', 'roasted poha chivda', 'thin poha chivda',
-      'ચેવડો', 'પૌંઆનો ચેવડો', 'પૌવાનો ચેવડો', 'पोहा चिवड़ा', 'पोहे का चिवड़ा',
-    ],
+      'ચેવડો', 'પૌંઆનો ચેવડો', 'પૌવાનો ચેવડો', 'पोहा चिवड़ा', 'पोहे का चिवड़ा', 'chivda', 'chiwda'],
     group: 'Nasto',
     processing: 'processed',
     refined_carbs: true, // poha
@@ -222,8 +221,7 @@ export const DISHES = [
     name: 'Farsi puri',
     aliases: [
       'farsi poori', 'farshi puri', 'farshi poori', 'farsi puree', 'gujarati farsi puri', 'mari farsi puri',
-      'ફરસી પુરી', 'ફરસી પૂરી', 'फरसी पूरी', 'फरसी पुरी',
-    ],
+      'ફરસી પુરી', 'ફરસી પૂરી', 'फरसी पूरी', 'फरसी पुरी', 'satpadi', 'satpadi puri', 'saat padi puri', 'suvali'],
     group: 'Nasto',
     processing: 'processed',
     refined_carbs: true, // maida

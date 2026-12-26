@@ -24,8 +24,7 @@ export const DISHES = [
     aliases: [
       'rava laddu', 'rava ladu', 'rava laddoo', 'ravva laddu', 'rave unde', 'ravyache ladoo', 'ravyache ladu',
       'sooji ladoo', 'sooji laddu', 'suji ladoo', 'suji ke laddu', 'sooji ke laddu', 'semolina ladoo', 'semolina laddu',
-      'ரவா லட்டு', 'ರವೆ ಉಂಡೆ', 'రవ్వ లడ్డు', 'रव्याचे लाडू', 'रवा लड्डू', 'सूजी के लड्डू',
-    ],
+      'ரவா லட்டு', 'ರವೆ ಉಂಡೆ', 'రవ్వ లడ్డు', 'रव्याचे लाडू', 'रवा लड्डू', 'सूजी के लड्डू', 'rawa ladoo', 'rawa laddu'],
     group: 'Mithai and sweets',
     processing: 'processed',
     refined_carbs: true, // semolina and added sugar are nearly all the carbohydrate

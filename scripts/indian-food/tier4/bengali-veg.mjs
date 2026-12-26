@@ -240,8 +240,7 @@ export const DISHES = [
       'bhoger khichdi', 'bhog er khichuri', 'bhog khichuri', 'bhog khichdi', 'bhoger khichudi', 'bengali khichuri',
       'bengali khichdi', 'bengali bhoger khichuri', 'niramish khichuri', 'pujo khichuri', 'durga puja khichuri',
       'puja bhog khichuri', 'ভোগের খিচুড়ি', 'भोग की खिचड़ी', 'भोगेर खिचुड़ी', 'बंगाली खिचड़ी',
-      'bengali moong dal khichuri with vegetables',
-    ],
+      'bengali moong dal khichuri with vegetables', 'khichuri', 'khechudi', 'khechdi odia', 'jagannath khechudi'],
     group: 'Bengali',
     processing: 'whole',
     refined_carbs: true, // the white rice and the sugar are just over half the carbohydrate

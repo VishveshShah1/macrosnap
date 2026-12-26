@@ -7,6 +7,7 @@
 // dish's name and then its aliases, ignoring case, and only among dishes of the list part's own tier: the lines after
 // the "# Tier 2" heading match tier 2 dishes, those after "# Tier 3" tier 3 and "# Tier 4" tier 4, the rest tier 1. Lines that match nothing are listed, never guessed.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -14,17 +15,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const doc = (f) => path.join(root, 'docs/indian-food', f);
 
 // ---- what the build wrote
-const ts = readFileSync(path.join(root, 'src/data/indianDishes.ts'), 'utf8');
-function arrayAfter(marker, endMarker) {
-  const a = ts.indexOf(marker);
-  if (a < 0) throw new Error(`indianDishes.ts has no ${marker}`);
-  const s = ts.indexOf('=', a) + 1;
-  const e = endMarker ? ts.indexOf(endMarker, s) : ts.length;
-  return Function(`return ${ts.slice(s, ts.lastIndexOf(';', e))}`)();
-}
-const FATS = arrayAfter('export const INDIAN_FATS', 'export const INDIAN_DISHES');
-const DISHES = arrayAfter('export const INDIAN_DISHES', 'export const INDIAN_ADDONS');
-const ADDONS = arrayAfter('export const INDIAN_ADDONS');
+const typescript = createRequire(import.meta.url)('typescript');
+const written = { exports: {} };
+new Function('module', 'exports', typescript.transpileModule(readFileSync(path.join(root, 'src/data/indianDishes.ts'), 'utf8'), {
+  compilerOptions: { module: typescript.ModuleKind.CommonJS },
+}).outputText)(written, written.exports);
+const { INDIAN_FATS: FATS, INDIAN_DISHES: DISHES, INDIAN_ADDONS: ADDONS } = written.exports;
 
 // ---- the specs, for where each number came from
 const { GUJARATI } = await import(pathToFileURL(path.join(root, 'scripts/indian-food/gujarati.mjs')).href);

@@ -144,8 +144,7 @@ export const DISHES = [
     aliases: [
       'shakkarpara', 'shakkar para', 'shakkarpare', 'shakkar pare', 'shakarpara', 'shakarpare', 'shakar para',
       'sakarpara', 'sakkarpara', 'sweet shakarpara', 'meetha shakarpara', 'shankarpali', 'shankarpale', 'sweet shankarpali',
-      'શક્કરપારા', 'શકરપારા', 'शक्करपारा', 'शक्करपारे', 'शकरपारे', 'शंकरपाळी', 'शंकरपाली',
-    ],
+      'શક્કરપારા', 'શકરપારા', 'शक्करपारा', 'शक्करपारे', 'शकरपारे', 'शंकरपाळी', 'शंकरपाली', 'khurma', 'khurmi'],
     group: 'Sweets',
     processing: 'processed',
     refined_carbs: true, // maida and sugar

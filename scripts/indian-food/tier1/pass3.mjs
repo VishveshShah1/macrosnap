@@ -35,7 +35,7 @@ export const DISHES = [
   }),
   {
     id: 'osaman', name: 'Osaman', group: 'Dal and kadhi', processing: 'whole',
-    aliases: ['gujarati osaman', 'dal nu osaman', 'tuver dal osaman', 'lachko dal osaman', 'ઓસામણ'],
+    aliases: ['gujarati osaman', 'dal nu osaman', 'tuver dal osaman', 'lachko dal osaman', 'ઓસામણ', 'mag nu osaman', 'moong osaman'],
     batch: [['@gujarati-dal', 500]], cook: {}, fat: null,
     yield: { water_g: 400, loss_pct: 0, how: 'Gujarati dal thinned with 400 g of water (assumed): osaman is the thin top water of the dal pot, tempered.' },
     servings: [{ unit: 'katori', label: '1 katori (200 ml)', g: 205, source: 'As Gujarati dal, 1.02 g/ml' }],
@@ -49,14 +49,14 @@ export const DISHES = [
     note: 'Fat from two gathiya labels. Eaten without the chutney, sambharo and fried chillies.',
     src: [off('8906010500429', 'Balaji Gathiya', '39.9 g fat'), off('0011433061476', 'Gathiya', '40 g fat')],
   }),
-  pair('Tikha gathiya', 'Nasto', ['tikha gathiya', 'teekha gathiya', 'tikha gathia', 'spicy gathiya', 'tikha sev', 'તીખા ગાંઠિયા'], {
+  pair('Tikha gathiya', 'Nasto', ['tikha gathiya', 'teekha gathiya', 'tikha gathia', 'spicy gathiya', 'tikha sev', 'તીખા ગાંઠિયા', 'lasaniya gathiya', 'tam tam', 'tum tum', 'garlic gathiya'], {
     main: 'besan',
     a: ['https://www.spiceupthecurry.com/tikha-gathiya-recipe/', { besan: 92, turmeric: 0.75, chilli_powder: 1.8, oil_in_dough: 13.6, water: 60, salt: null }], b: ['https://www.nehascookbook.com/tikha-gathiya-recipe-teekha-gathiya-recipe-how-to-make-gathiya/', { besan: 184, red_chilli_dried: 0.77, water: 240, baking_soda: 2.3, salt: null }],
     fat: friedRange(39, 41, 47, nut), moisture: 3, how: DRY,
     serve: [['serving', { g: 30 }, '1 small bowl (30 g)', 'Label serving size'], ['katori', { g: 50 }, '1 katori', 'Assumed as sev']],
     src: [off('0068656002526', 'Surati Tikha Gathiya', '40 g fat'), off('8906078722207', 'Gopal Bhavnagari Gathiya', '42.2 g fat')],
   }),
-  pair('Papdi gathiya', 'Nasto', ['papdi gathiya', 'papdi gathia', 'besan papdi', 'tikha papdi', 'sanchar papdi', 'papdi farsan', 'પાપડી ગાંઠિયા', 'પાપડી'], {
+  pair('Papdi gathiya', 'Nasto', ['papdi gathiya', 'papdi gathia', 'besan papdi', 'tikha papdi', 'sanchar papdi', 'papdi farsan', 'પાપડી ગાંઠિયા', 'પાપડી', 'champakali gathiya', 'champakali'], {
     main: 'besan',
     a: ['https://www.nehascookbook.com/tikha-papdi-gathiya-spicy-besan-papdi-recipe-how-to-make-besan-papdi/', { besan: 250, chilli_powder: 5.3, oil_in_dough: 90, salt: null }],
     b: ['https://maayeka.com/2012/06/papdi-gathiya-farsan-chutney-and-gajar.html', { besan: 95, cumin: 1, oil_in_dough: 36, salt: 2 }],
@@ -149,7 +149,7 @@ export const DISHES = [
     refined: true, serve: [['piece', 1 / 20, '1 piece']],
     note: 'Without the sugar-syrup dip. The frying ghee is puri’s uptake (Murthy et al. 2015) on the shell, about 60% of the weight. Packaged gujiya has a little less fat (21 g per 100 g).', src: [off('8904063213297', 'Haldiram’s Gujiya', '21.3 g fat, 63.8 g carbohydrate'), { cite: 'Murthy et al. 2015, puri: oil taken up 6.5–14.5% of the eaten weight' }],
   }),
-  pair('Churma na ladoo', 'Sweets', ['churma ladoo', 'churma laddu', 'churma na ladva', 'churma ladva', 'ladva', 'ganesh chaturthi ladoo', 'gol na ladva', 'ચૂરમા ના લાડુ', 'લાડવા', 'चूरमा लड्डू'], {
+  pair('Churma na ladoo', 'Sweets', ['churma ladoo', 'churma laddu', 'churma na ladva', 'churma ladva', 'ladva', 'ganesh chaturthi ladoo', 'gol na ladva', 'ચૂરમા ના લાડુ', 'લાડવા', 'चूरमा लड्डू', 'barfi churmu', 'churmu'], {
     main: ['atta', 'semolina', 'besan'],
     a: ['https://www.cookingcarnival.com/churma-ladoo/', { atta: 300, jaggery: 150, oil_in_dough: 41, cardamom: 0.5, nutmeg: 0.5, poppy_seed: 2.8, water: 105, fat: 95 }],
     b: ['https://www.spiceupthecurry.com/churma-ladoo/', { atta: 160, besan: 17, semolina: 31, jaggery: 67, oil_in_dough: 55, almonds: 8, cashews: 9, raisins: 9, cardamom: 0.5, nutmeg: 0.5, water: 80, fat: 103 }],

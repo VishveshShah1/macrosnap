@@ -85,8 +85,7 @@ export const DISHES = [
     aliases: [
       'dosa', 'dosai', 'thosai', 'dose', 'sada dosa', 'saada dosa', 'sada dose', 'plain dose', 'plain dosai', 'paper dosa',
       'paper dosai', 'paper roast', 'plain dosa with oil', 'தோசை', 'ದೋಸೆ', 'దోశ', 'ദോശ', 'डोसा', 'सादा डोसा', 'प्लेन डोसा',
-      'पेपर डोसा', 'rice dosa', 'crispy dosa',
-    ],
+      'पेपर डोसा', 'rice dosa', 'crispy dosa', 'kal dosa', 'butter dosa'],
     group: 'South Indian tiffin',
     processing: 'processed',
     refined_carbs: true, // most of the carbohydrate is white rice
@@ -281,7 +280,7 @@ export const DISHES = [
     id: 'rava-dosa',
     name: 'Rava dosa',
     aliases: [
-      'rava dose', 'rave dose', 'rava dosai', 'rawa dosa', 'rava dosa instant', 'instant rava dosa', 'onion rava dosa',
+      'rava dose', 'rave dose', 'rava dosai', 'rawa dosa', 'rava dosa instant', 'instant rava dosa',
       'sooji dosa', 'suji dosa', 'suji ka dosa', 'sooji ka dosa', 'semolina dosa', 'crispy rava dosa', 'ರವೆ ದೋಸೆ',
       'ரவா தோசை', 'రవ్వ దోశ', 'रवा डोसा', 'सूजी डोसा', 'सूजी का डोसा',
     ],

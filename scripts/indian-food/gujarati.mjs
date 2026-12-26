@@ -27,9 +27,8 @@ export const GUJARATI = [
     id: 'bhinda-nu-shaak',
     name: 'Bhinda nu shaak',
     aliases: [
-      'bhindi', 'bhindi nu shaak', 'bhinda nu shak', 'bhinda shaak', 'bhindi sabzi', 'bhindi ki sabzi', 'okra shaak',
-      'okra sabzi', 'ભીંડાનું શાક', 'ભીંડા નું શાક', 'भिंडी की सब्जी',
-    ],
+      'bhindi', 'bhindi fry', 'bendakaya fry', 'bendakaya vepudu', 'vendakkai poriyal', 'bhindi nu shaak', 'bhinda nu shak', 'bhinda shaak', 'bhindi sabzi', 'bhindi ki sabzi', 'okra shaak',
+      'okra sabzi', 'ભીંડાનું શાક', 'ભીંડા નું શાક', 'भिंडी की सब्जी', 'bhendi fry'],
     group: 'Shaak, dry',
     processing: 'whole',
     refined_carbs: false,
@@ -120,7 +119,7 @@ export const GUJARATI = [
   {
     id: 'gujarati-kadhi',
     name: 'Gujarati kadhi',
-    aliases: ['gujarati kadi', 'gujrati kadhi', 'meethi kadhi', 'mithi kadhi', 'sweet kadhi', 'ગુજરાતી કઢી', 'गुजराती कढ़ी'],
+    aliases: ['gujarati kadi', 'kathiyawadi kadhi', 'gujrati kadhi', 'meethi kadhi', 'mithi kadhi', 'sweet kadhi', 'ગુજરાતી કઢી', 'गुजराती कढ़ी', 'kadhi'],
     group: 'Dal and kadhi',
     processing: 'whole',
     refined_carbs: true, // more than half its carbohydrate is added sugar
@@ -147,7 +146,7 @@ export const GUJARATI = [
   {
     id: 'rotli',
     name: 'Rotli',
-    aliases: ['roti', 'chapati', 'chapatti', 'phulka', 'fulka', 'gujarati roti', 'gujarati rotli', 'રોટલી', 'रोटी', 'चपाती', 'फुलका'],
+    aliases: ['roti', 'chapati', 'chapatti', 'phulka', 'fulka', 'gujarati roti', 'gujarati rotli', 'રોટલી', 'रोटी', 'चपाती', 'फुलका', 'tawa roti'],
     group: 'Breads',
     processing: 'processed',
     refined_carbs: false,
@@ -174,7 +173,7 @@ export const GUJARATI = [
   {
     id: 'thepla',
     name: 'Thepla',
-    aliases: ['methi thepla', 'methi na thepla', 'theplu', 'theplas', 'મેથીના થેપલા', 'થેપલા', 'थेपला', 'मेथी थेपला'],
+    aliases: ['methi thepla', 'methi na thepla', 'theplu', 'theplas', 'મેથીના થેપલા', 'થેપલા', 'थेपला', 'मेथी थेपला', 'dudhi thepla', 'dudhi na thepla'],
     group: 'Breads',
     processing: 'processed',
     refined_carbs: false,

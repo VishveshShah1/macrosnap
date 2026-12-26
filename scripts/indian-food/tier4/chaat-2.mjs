@@ -133,8 +133,7 @@ export const DISHES = [
     aliases: [
       'chicken kati roll', 'chicken kathi rolls', 'chicken kati rolls', 'kolkata chicken kathi roll', 'chicken frankie',
       'chicken roll', 'chicken tikka roll', 'chicken tikka wrap', 'chicken paratha roll', 'চিকেন কাঠি রোল', 'চিকেন রোল',
-      'चिकन काठी रोल', 'चिकन रोल', 'चिकन फ्रेंकी',
-    ],
+      'चिकन काठी रोल', 'चिकन रोल', 'चिकन फ्रेंकी', 'chicken roll kolkata'],
     group: 'Street food and chaat',
     processing: 'processed', // the paratha
     refined_carbs: true, // most of the carbohydrate is the maida paratha
@@ -195,9 +194,7 @@ export const DISHES = [
     id: 'paneer-kathi-roll',
     name: 'Paneer kathi roll',
     aliases: [
-      'paneer kati roll', 'paneer kathi rolls', 'paneer kati rolls', 'paneer frankie', 'paneer roll', 'paneer tikka roll',
-      'paneer tikka wrap', 'paneer paratha roll', 'পনির কাঠি রোল', 'পনির রোল', 'पनीर काठी रोल', 'पनीर रोल',
-      'पनीर फ्रेंकी', 'cottage cheese kathi roll',
+      'paneer kati roll', 'paneer kathi rolls', 'paneer kati rolls', 'paneer roll', 'paneer tikka roll', 'paneer paratha roll', 'পনির কাঠি রোল', 'পনির রোল', 'पनीर काठी रोल', 'पनीर रोल', 'cottage cheese kathi roll',
     ],
     group: 'Street food and chaat',
     processing: 'processed', // the paratha

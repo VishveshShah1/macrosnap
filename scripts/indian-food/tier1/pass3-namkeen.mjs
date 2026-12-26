@@ -31,7 +31,7 @@ export const DISHES = [
     fat: friedRange(37.9, 39.6, 44, nut), moisture: 3, how: DRY,
     serve: [bowl, katori(45)], src: [off('8904063214393', 'Haldiram’s Aloo Bhujia', '38.1 g fat'), { cite: 'Gupta et al. 2016, bhujia: 39.6% total fat' }],
   }),
-  packet('Bikaneri bhujia', 'Nasto', ['bikaneri bhujia', 'bhujia', 'bhujia sev', 'moth bhujia', 'bikaneri sev', 'bikaner bhujia', 'भुजिया', 'बीकानेरी भुजिया', 'ભુજિયા'], {
+  packet('Bikaneri bhujia', 'Nasto', ['bikaneri bhujia', 'bhujia', 'bhujia sev', 'moth bhujia', 'bikaneri sev', 'bikaner bhujia', 'भुजिया', 'बीकानेरी भुजिया', 'ભુજિયા', 'haldiram bhujia', 'haldirams bhujia'], {
     batch: [['moth_beans', 70], ['besan', 30], ['salt', 2.6], ['black_pepper', 1], ['chilli_powder', 0.8]],
     fat: friedRange(35, 39.6, 45, nut), moisture: 3, serve: [bowl, katori(45)],
     note: 'No home recipe was found: the flours (70% moth, 30% gram) follow the packets’ ingredient order; the fat is measured.',

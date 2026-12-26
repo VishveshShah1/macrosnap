@@ -12,7 +12,7 @@ const bowl = (g) => [['katori', { g }, '1 katori (200 ml)', 'Assumed']];
 const MILK = 'The milk is simmered down; the water left is assumed, as kheer (about 70%).';
 
 export const DISHES = [
-  pair('Imarti', M, ['imarti', 'jangri', 'jaangiri', 'jhangiri', 'emarti', 'amriti', 'omriti', 'इमरती', 'ஜாங்கிரி', 'ઇમરતી', 'অমৃতি'], {
+  pair('Imarti', M, ['imarti', 'jangri', 'jaangiri', 'jhangiri', 'emarti', 'amriti', 'omriti', 'इमरती', 'ஜாங்கிரி', 'ઇમરતી', 'অমৃতি', 'jangiri', 'jhangri'], {
     main: 'urad_raw',
     a: ['https://rakskitchen.net/jangri-recipe-indian-diwali-sweet-recipes/', { urad_raw: 155.25, rice_flour: 3.3, salt: 0.4, sugar: 170, water: 120, lemon_juice: 2.5 }], b: ['https://www.subbuskitchen.com/jangri/', { urad_raw: 207, rice: 7.71, sugar: 230 }],
     fat: friedRange(8.8, 12.7, 16, 'ghee'), moisture: 20, how: 'Assumed 20% water, a little softer than jalebi.', refined: true,
@@ -120,7 +120,7 @@ export const DISHES = [
     fat: null, loss: 14, how: 'Baked until dark: about 14% lost (assumed).', refined: true,
     serve: [['slice', 1 / 6, '1 slice']], note: 'The second recipe’s 2 litres of milk are counted as 330 g of chenna (as paneer).',
   }),
-  pair('Karachi halwa', M, ['karachi halwa', 'bombay halwa', 'bombay karachi halwa', 'cornflour halwa', 'corn flour halwa', 'rubber halwa', 'halwa tukda', 'mumbai halwa', 'कराची हलवा', 'કરાચી હલવો', 'બોમ્બે હલવો'], {
+  pair('Karachi halwa', M, ['karachi halwa', 'bombay halwa', 'bombay karachi halwa', 'cornflour halwa', 'corn flour halwa', 'rubber halwa', 'halwa tukda', 'mumbai halwa', 'कराची हलवा', 'કરાચી હલવો', 'બોમ્બે હલવો', 'mahim halwa'], {
     main: 'cornstarch',
     a: ['https://www.vegrecipesofindia.com/karachi-halwa-recipe/', { cornstarch: 100, water: 365, sugar: 200, lemon_juice: 5, fat: 50, cardamom: 1, almonds: 13.96, cashews: 14.31 }], b: ['https://www.vidhyashomecooking.com/karachi-halwa-corn-flour-halwa-bombay-halwa/', { cornstarch: 64, water: 480, lemon_juice: 1.25, sugar: 250, fat: 68.33, pistachios: 15.4 }],
     fat: { type: 'ghee', heavy_factor: 1.3 }, moisture: 13, how: 'Assumed 13% water: a chewy set halwa (labels leave 7.5%).', refined: true,
@@ -132,7 +132,7 @@ export const DISHES = [
     fat: { type: 'ghee', heavy_factor: 1.3 }, moisture: 22, how: PAN + ' Assumed 22% water.', refined: true,
     serve: [['serving', { g: 60 }, '1 small serving', 'Assumed']], src: [off('8906036676283', 'Nandini Badam Halwa', '40.2 g fat, 569 kcal (drier)')],
   }),
-  pair('Beetroot halwa', M, ['beetroot halwa', 'beet halwa', 'beetroot ka halwa', 'chukandar ka halwa', 'beet no halvo', 'चुकंदर का हलवा', 'બીટ નો હલવો'], {
+  pair('Beetroot halwa', M, ['beetroot halwa', 'beet halwa', 'beetroot ka halwa', 'chukandar ka halwa', 'beet no halvo', 'चुकंदर का हलवा', 'બીટ નો હલવો', 'chukandar halwa'], {
     main: 'beetroot',
     a: ['https://mayuris-jikoni.com/2012/08/10/beetroot-halwa/', { beetroot: 272, sugar: 50, milk: 244, milk_powder: 96, cream: 45, fat: 38.4, cardamom: 2, almonds: 20 }], b: ['https://www.indianveggiedelight.com/instant-pot-beetroot-halwa/', { beetroot: 612, almonds: 143, sugar: 100, khoya_from_milk: 100, fat: 38.4, cardamom: 1, cashews: 34.25, raisins: 18, pistachios: 15.4 }],
     fat: { type: 'ghee', heavy_factor: 1.5 }, moisture: 55, how: 'Assumed 55% water, as gajar halwa.', refined: true, serve: bowl(150),
@@ -171,7 +171,7 @@ export const DISHES = [
     a: ['https://ministryofcurry.com/pineapple-sheera/', { fat: 153.75, semolina: 167, atta: 30, besan: 11.6, pineapple_raw: 577.5, sugar: 200, water: 720, almonds: 8, pistachios: 0.7 }],
     fat: { type: 'ghee', heavy_factor: 1.4 }, moisture: 54, how: 'The semolina takes up the water and juice: about 54% is left (assumed).', refined: true, serve: bowl(150),
   }),
-  pair('Khaja', M, ['khaja', 'chirote', 'chiroti', 'chirota', 'puri khaja', 'silao khaja', 'madatha khaja', 'kaja sweet', 'खाजा', 'चिरोटे', 'ખાજા', 'ଖଜା'], {
+  pair('Khaja', M, ['khaja', 'chirote', 'chiroti', 'chirota', 'puri khaja', 'silao khaja', 'खाजा', 'चिरोटे', 'ખાજા', 'ଖଜା', 'khaja silao'], {
     main: 'maida',
     a: ['https://ministryofcurry.com/chirote/', { maida: 250, semolina: 20.88, salt: 1.5, ghee_in_dough: 64, water: 240, baking_powder: 4.6, rice_flour: 29.7, sugar: 120, lemon_juice: 5, cardamom: 2, pistachios: 15.4 }], b: ['https://www.jcookingodyssey.com/kesar-khaja/', { maida: 250, salt: 0.4, ghee_in_dough: 64, sugar: 120, water: 240, cardamom: 0.4, rice_flour: 9.9 }],
     fat: friedRange(24, 28, 34), moisture: 8, how: 'Assumed 8% water: crisp fried layers with a sugar coat.', refined: true,
@@ -185,7 +185,7 @@ export const DISHES = [
     serve: [['piece', { g: 40 }, '1 piece', 'Assumed']],
     note: 'The frying ghee is puri’s uptake on the shell, about 60% of the weight. Under half of the syrup’s sugar stays on (assumed).', src: [GUJIYA, PURI],
   }),
-  pair('Lavang latika', M, ['lavang latika', 'laung latika', 'laung lata', 'lavang lata', 'labanga latika', 'लवंग लतिका', 'লবঙ্গ লতিকা', 'લવિંગ લતિકા'], {
+  pair('Lavang latika', M, ['lavang latika', 'laung latika', 'laung lata', 'lavang lata', 'labanga latika', 'लवंग लतिका', 'লবঙ্গ লতিকা', 'લવિંગ લતિકા', 'lobongo lotika'], {
     a: ['https://www.jeyashriskitchen.com/lavang-latika-diwali-sweet-recipes/', { maida: 125, semolina: 6.96, salt: 0.4, oil_in_dough_sunflower: 9, khoya_from_milk: 200, sugar: 100, cashews: 10, cardamom: 0.4, water: 120, cloves: 1.8, coconut_fresh: 14 }],
     fat: takesUp(4, 6, 10, 'ghee'), moisture: 13, how: 'Assumed 13% water, as chandrakala.', refined: true,
     serve: [['piece', 1 / 18, '1 piece']],
@@ -203,7 +203,7 @@ export const DISHES = [
     fat: { type: 'ghee', heavy_factor: 1.5 }, moisture: 16, how: 'Assumed 16% water: fresh coconut (47%) cooked down in jaggery.', refined: true,
     serve: [['piece', { g: 28 }, '1 naru', 'vegrecipesofindia.com: 10 from about 280 g']],
   }),
-  pair('Fruit custard', M, ['fruit custard', 'fruit salad with custard', 'mixed fruit custard', 'mango custard', 'ફ્રુટ સલાડ', 'ફ્રુટ કસ્ટર્ડ', 'फ्रूट कस्टर्ड'], {
+  pair('Fruit custard', M, ['fruit custard', 'fruit salad with custard', 'mixed fruit custard', 'mango custard', 'ફ્રુટ સલાડ', 'ફ્રુટ કસ્ટર્ડ', 'फ्रूट कस्टर्ड', 'custard'], {
     main: 'milk',
     a: ['https://pipingpotcurry.com/fruit-custard/', { milk: 732, sugar: 63, cornstarch: 24, cardamom: 0.4, mango: 330 }], b: ['https://www.cookwithmanali.com/fruit-custard/', { milk: 732, sugar: 56.7, cornstarch: 24, cardamom: 0.4, banana: 450 }],
     fat: null, loss: 9, how: 'The milk loses about 9% while it thickens (assumed); the fruit goes in cold.', refined: true, serve: bowl(200),
@@ -278,7 +278,7 @@ export const DISHES = [
     fat: takesUp(6.5, 9, 14.5), moisture: 18, how: 'Assumed 18% water: a crisp shell around moist coconut and jaggery.', refined: true,
     serve: [['modak', { g: 32 }, '1 modak', 'spiceupthecurry.com: 21 from about 680 g']], note: 'Frying oil is puri’s uptake (Murthy et al. 2015).', src: [PURI],
   }),
-  pair('Tilachi poli', 'Maharashtrian', ['tilachi poli', 'til poli', 'gulachi poli', 'gul poli', 'gur poli', 'til gud poli', 'तिळाची पोळी', 'गुळाची पोळी', 'તલ ની પૂરણપોળી'], {
+  pair('Tilachi poli', 'Maharashtrian', ['tilachi poli', 'til poli', 'gulachi poli', 'gul poli', 'gur poli', 'til gud poli', 'तिळाची पोळी', 'गुळाची पोळी', 'તલ ની પૂરણપોળી', 'tilgul poli'], {
     a: ['https://ministryofcurry.com/tilachi-poli/', { sesame: 144, poppy_seed: 17.6, jaggery: 200, besan: 5.8, peanuts: 9, cardamom: 2, nutmeg: 0.55, atta: 300, salt: 6, milk: 244, fat: 40 }],
     fat: { type: 'ghee', heavy_factor: 1.5 }, moisture: 20, how: 'Assumed 20% water: a griddled wheat bread around dry sesame and jaggery.', refined: true,
     serve: [['poli', { g: 75 }, '1 poli', 'Assumed']],
@@ -294,7 +294,7 @@ export const DISHES = [
     fat: null, moisture: 26, how: 'Assumed 26% water: what the label leaves over.', refined: true, serve: [['slice', { g: 60 }, '1 slice', 'Assumed']],
     note: 'A rich home version: the packet label has under half the fat (8.6 g per 100 g). Twelve yolks counted at 17 g each.', src: [off('0699260002284', 'Costa Bebinca', '8.6 g fat, 344 kcal')],
   }),
-  pair('Aam papad', M, ['aam papad', 'amawat', 'mango leather', 'mango papad', 'keri na papad', 'keri papad', 'mamidi tandra', 'आम पापड़', 'કેરી ના પાપડ', 'કેરી પાપડ'], {
+  pair('Aam papad', M, ['aam papad', 'amawat', 'mango leather', 'mango papad', 'keri na papad', 'keri papad', 'mamidi tandra', 'आम पापड़', 'કેરી ના પાપડ', 'કેરી પાપડ', 'aamras papad'], {
     a: ['https://hebbarskitchen.com/aam-papad-recipe-mango-papad/', { mango: 330, sugar: 25, cardamom: 0.5, ghee_in_dough: 2.15 }],
     fat: null, moisture: 21, how: 'Assumed 21% water: what the label’s 75 g of carbohydrate leaves over.', refined: true,
     serve: [['piece', { g: 15 }, '1 piece', 'Assumed']], src: [off('8906092353845', 'Shadani Aam Papad', '75.4 g carbohydrate, 312 kcal')],

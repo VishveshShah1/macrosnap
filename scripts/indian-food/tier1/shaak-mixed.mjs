@@ -61,7 +61,7 @@ export const DISHES = [
     id: 'mix-vegetable-shaak',
     name: 'Mix vegetable shaak',
     aliases: [
-      'mix veg shaak', 'mix vegetable shak', 'mixed vegetable shaak', 'mix veg nu shaak', 'mix shaak', 'mix veg sabzi',
+      'mix veg shaak', 'mix vegetable shak', 'mixed vegetable shaak', 'mix veg nu shaak', 'mix shaak',
       'mix veg sabji', 'mixed vegetable sabzi', 'gujarati mix veg', 'gujarati mixed vegetables', 'મિક્સ વેજ શાક',
       'મિક્સ શાક', 'मिक्स वेज सब्जी', 'मिक्स वेज',
     ],
@@ -115,8 +115,7 @@ export const DISHES = [
     aliases: [
       'kobi gajar sambharo', 'kobi gajar nu sambharo', 'kobi no sambharo', 'cabbage carrot sambharo', 'cabbage sambharo',
       'gujarati cabbage sambharo', 'cobi gajar sambharo', 'patta gobhi gajar sambharo', 'cabbage carrot stir fry gujarati', 'quick stir-fried cabbage and carrot',
-      'કોબી ગાજરનો સંભારો', 'કોબીનો સંભારો', 'पत्ता गोभी गाजर का संभारा', 'गोभी गाजर संभारो',
-    ],
+      'કોબી ગાજરનો સંભારો', 'કોબીનો સંભારો', 'पत्ता गोभी गाजर का संभारा', 'गोभी गाजर संभारो', 'sambharo'],
     group: 'Shaak, dry',
     processing: 'whole',
     refined_carbs: false,
@@ -211,8 +210,7 @@ export const DISHES = [
     aliases: [
       'steamed methi muthiya', 'steamed methi muthia', 'methi muthiya steamed', 'methi na bafela muthiya',
       'bafela methi muthiya', 'vagharela methi muthiya', 'bajra methi muthiya', 'bajra methi na muthiya',
-      'bajre methi ke muthiya', 'મેથીના બાફેલા મુઠીયા', 'બાજરી મેથીના મુઠીયા', 'स्टीम्ड मेथी मुठिया', 'बाजरा मेथी मुठिया',
-    ],
+      'bajre methi ke muthiya', 'મેથીના બાફેલા મુઠીયા', 'બાજરી મેથીના મુઠીયા', 'स्टीम्ड मेथी मुठिया', 'बाजरा मेथी मुठिया', 'methi muthiya'],
     group: 'Farsan, steamed',
     processing: 'processed',
     refined_carbs: false, // whole-grain flours carry most of the carbohydrate; white rice and sugar are a small part

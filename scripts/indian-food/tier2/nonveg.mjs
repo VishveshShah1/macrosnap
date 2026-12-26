@@ -106,8 +106,7 @@ export const DISHES = [
     name: 'Anda bhurji',
     aliases: [
       'ande ki bhurji', 'anda burji', 'anda bhurjee', 'masala anda bhurji', 'अंडा भुर्जी', 'अंडे की भुर्जी', 'एग भुर्जी',
-      'egg bhurji', 'egg burji', 'egg bhurjee', 'indian scrambled eggs', 'masala scrambled eggs',
-    ],
+      'egg bhurji', 'egg burji', 'egg bhurjee', 'indian scrambled eggs', 'masala scrambled eggs', 'scrambled eggs', 'scrambled egg'],
     group: 'Eggs, chicken and mutton',
     processing: 'whole',
     refined_carbs: false,
@@ -152,8 +151,7 @@ export const DISHES = [
     aliases: [
       'masala amlet', 'masala omlet', 'anda omelette', 'ande ka omelette', 'ande ka amlet', 'desi omelette',
       'मसाला ऑमलेट', 'मसाला आमलेट', 'अंडे का आमलेट', 'अंडे का ऑमलेट', 'masala omelet', 'masala omlette',
-      'indian omelette', 'indian masala omelette', 'onion tomato omelette',
-    ],
+      'indian omelette', 'indian masala omelette', 'onion tomato omelette', 'omelette', 'omlette', 'omelet', 'egg omelette'],
     group: 'Eggs, chicken and mutton',
     processing: 'whole',
     refined_carbs: false,
@@ -191,7 +189,7 @@ export const DISHES = [
     id: 'chicken-curry',
     name: 'Chicken curry',
     aliases: [
-      'murgh curry', 'murg curry', 'murga curry', 'murge ki curry', 'chicken ki curry', 'desi chicken curry',
+      'murgh curry', 'murg curry', 'murga curry', 'murge ki curry', 'chicken ki curry',
       'ghar wala chicken curry', 'चिकन करी', 'मुर्ग करी', 'मुर्गा करी', 'देसी चिकन करी', 'चिकन की सब्जी',
       'home style chicken curry', 'chicken curry gravy',
     ],

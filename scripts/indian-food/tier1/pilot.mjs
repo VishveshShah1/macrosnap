@@ -131,8 +131,7 @@ export const DISHES = [
     aliases: [
       'sooji no siro', 'sooji no shiro', 'suji no sheero', 'rava no sheero', 'rava sheero', 'rava sheera',
       'sooji sheera', 'suji sheera', 'sooji halwa', 'suji halwa', 'suji ka halwa', 'sooji ka halwa', 'semolina halwa',
-      'semolina sheera', 'સોજીનો શીરો', 'રવાનો શીરો', 'सूजी का हलवा', 'रवा शीरा',
-    ],
+      'semolina sheera', 'સોજીનો શીરો', 'રવાનો શીરો', 'सूजी का हलवा', 'रवा शीरा', 'sheero', 'sheera', 'shiro'],
     group: 'Sweets',
     processing: 'processed',
     refined_carbs: true,
@@ -217,8 +216,7 @@ export const DISHES = [
     name: 'Chhaas',
     aliases: [
       'chaas', 'chhash', 'chaach', 'chhachh', 'masala chaas', 'masala chhaas', 'masala chaach', 'spiced buttermilk',
-      'masala buttermilk', 'indian buttermilk', 'mattha', 'છાશ', 'મસાલા છાશ', 'छाछ', 'मसाला छाछ', 'मट्ठा',
-    ],
+      'masala buttermilk', 'indian buttermilk', 'mattha', 'છાશ', 'મસાલા છાશ', 'छाछ', 'मसाला छाछ', 'मट्ठा', 'sambharam', 'buttermilk'],
     group: 'Drinks',
     processing: 'whole',
     refined_carbs: false,

@@ -4,7 +4,7 @@ import { pair, off } from '../two-recipes.mjs';
 const usda = (id, what, figures) => ({ cite: `USDA FoodData Central branded food ${id}, ${what}: ${figures} per 100 g` });
 
 export const DISHES = [
-  pair('Tal na ladoo', 'Sweets', ['til ladoo', 'til laddu', 'til ke ladoo', 'til gud ladoo', 'tilgul', 'tilgul ladoo', 'tal na ladu', 'tal ni ladu', 'sesame ladoo', 'sesame balls', 'ellu urundai', 'તલ ના લાડુ', 'तिल के लड्डू', 'तिळगूळ'], {
+  pair('Tal na ladoo', 'Sweets', ['til ladoo', 'til laddu', 'til ke ladoo', 'til gud ladoo', 'tilgul', 'tilgul ladoo', 'tal na ladu', 'tal ni ladu', 'sesame ladoo', 'sesame balls', 'ellu urundai', 'તલ ના લાડુ', 'तिल के लड्डू', 'तिळगूळ', 'tilkut', 'tilkut gaya'], {
     main: 'sesame',
     a: ['https://www.cookingcarnival.com/til-laddu/', { sesame: 150, jaggery: 150, peanuts: 80, cardamom: 1.5, fat: 25.6 }], b: ['https://aromaticessence.co/til-laddu/', { sesame: 150, peanuts: 20, cardamom: 1, fat: 6.4, jaggery: 150, water: 30 }],
     fat: { type: 'ghee', heavy_factor: 1.5 }, moisture: 4, how: 'Assumed 4% water: roasted seeds set in cooked jaggery.', refined: true,
@@ -39,12 +39,12 @@ export const DISHES = [
     serve: [['ladoo', { g: 38 }, '1 ladoo', 'spiceupthecurry.com: 36 from about 1.35 kg']],
     note: 'Edible gum is counted as fibre by USDA’s gum entry.',
   }),
-  pair('Methi na ladoo', 'Sweets', ['methi ladoo', 'methi ke ladoo', 'methi laddu', 'fenugreek ladoo', 'methi na ladu', 'મેથી ના લાડુ', 'मेथी के लड्डू'], {
+  pair('Methi na ladoo', 'Sweets', ['methi ladoo', 'methi ke ladoo', 'methi laddu', 'fenugreek ladoo', 'methi na ladu', 'મેથી ના લાડુ', 'मेथी के लड्डू', 'methi pak', 'methipak'], {
     a: ['https://www.nehascookbook.com/methi-ladoo-recipe-methi-ke-ladoo-methi-gond-ladoo/', { fenugreek_seed: 60, milk: 244, gond: 80, almonds: 35.75, cashews: 34.25, coconut_dry: 93, poppy_seed: 17.6, water: 30, atta: 120, urad_raw: 120, besan: 11.6, fat: 410, jaggery: 400, dry_ginger: 10.4, cardamom: 2 }],
     fat: { type: 'ghee', heavy_factor: 1.15, g: 410 }, moisture: 6, how: 'Assumed 6% water, as gond na ladoo.', refined: true,
     serve: [['ladoo', { g: 45 }, '1 ladoo', 'Assumed; the recipe’s own are nearly twice that']],
   }),
-  pair('Khajur pak', 'Sweets', ['khajur pak', 'khajur roll', 'khajur barfi', 'khajoor burfi', 'dates roll', 'dates and nuts roll', 'date nut roll', 'dates barfi', 'khajur ladoo', 'khajoor ladoo', 'dates ladoo', 'ખજૂર પાક', 'खजूर बर्फी', 'खजूर रोल'], {
+  pair('Khajur pak', 'Sweets', ['khajur pak', 'khajur roll', 'khajur barfi', 'khajoor burfi', 'dates roll', 'dates and nuts roll', 'date nut roll', 'dates barfi', 'khajur ladoo', 'khajoor ladoo', 'dates ladoo', 'ખજૂર પાક', 'खजूर बर्फी', 'खजूर रोल', 'date roll'], {
     main: 'dates',
     a: ['https://www.subbuskitchen.com/dates-and-nuts-roll-khajur-roll/', { dates: 220.5, cashews: 34.25, almonds: 35.75, walnuts: 29.25, pistachios: 30.75, fat: 8.6, coconut_dry: 3.88 }], b: ['https://www.jcookingodyssey.com/date-rolls-khajur-barfi/', { dates: 500, pistachios: 250, fat: 12.8, coconut_dry: 14.5 }],
     fat: { type: 'ghee', heavy_factor: 1.5 }, moisture: 14, how: 'Assumed 14% water: dates (21%) cooked down with dry nuts.', whole: true,
@@ -69,7 +69,7 @@ export const DISHES = [
     fat: { type: 'ghee', heavy_factor: 1.4 }, moisture: 36, how: 'Assumed 36% water, as sooji no sheero.', refined: true, whole: false,
     serve: [['katori', { g: 150 }, '1 katori', 'Assumed as other sheero']],
   }),
-  pair('Shakkariya no sheero', 'Farali', ['sweet potato halwa', 'shakarkandi halwa', 'shakkariya no shiro', 'shakarkand ka halwa', 'ratalyacha sheera', 'શક્કરિયા નો શીરો', 'शकरकंदी का हलवा'], {
+  pair('Shakkariya no sheero', 'Farali', ['sweet potato halwa', 'shakarkandi halwa', 'shakkariya no shiro', 'shakarkand ka halwa', 'ratalyacha sheera', 'શક્કરિયા નો શીરો', 'शकरकंदी का हलवा', 'sakkariya no shiro'], {
     main: 'sweet_potato',
     a: ['https://rakskitchen.net/sweet-potato-halwa-recipe-sakkaraivalli-kizhangu-halwa/', { sweet_potato: 260, sugar: 100, fat: 51.25, almonds: 6, cashews: 12.8, cardamom: 0.4 }], b: ['https://www.spiceupthecurry.com/sweet-potato-halwa-recipe/', { sweet_potato: 182, fat: 25.6, milk: 122, sugar: 31.5, cardamom: 0.5, nutmeg: 0.4, cashews: 12.9 }],
     fat: { type: 'ghee', heavy_factor: 1.5 }, moisture: 46, how: 'Assumed 46% water: boiled sweet potato (80%) roasted in ghee until it leaves the pan.', refined: true,

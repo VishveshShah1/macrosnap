@@ -35,8 +35,7 @@ export const DISHES = [
     aliases: [
       'shrikand', 'srikhand', 'shreekhand', 'shrikhand kesar elaichi', 'kesar elaichi shrikhand', 'kesar shrikhand',
       'elaichi shrikhand', 'saffron shrikhand', 'saffron cardamom shrikhand',
-      'શ્રીખંડ', 'કેસર ઇલાયચી શ્રીખંડ', 'केसर इलायची श्रीखंड', 'श्रीखंड',
-    ],
+      'શ્રીખંડ', 'કેસર ઇલાયચી શ્રીખંડ', 'केसर इलायची श्रीखंड', 'श्रीखंड', 'matho'],
     group: 'Sweets',
     processing: 'processed',
     refined_carbs: true, // most of the carbohydrate is added sugar
@@ -220,8 +219,7 @@ export const DISHES = [
     name: 'Mohanthal',
     aliases: [
       'mohan thal', 'mohanthaal', 'mohan thaal', 'mohanthar', 'gujarati mohanthal', 'besan mohanthal',
-      'chickpea flour fudge with dhabo', 'મોહનથાળ', 'मोहनथाल', 'मोहन थाल',
-    ],
+      'chickpea flour fudge with dhabo', 'મોહનથાળ', 'मोहनथाल', 'मोहन थाल', 'monthar', 'monthal'],
     group: 'Sweets',
     processing: 'processed',
     refined_carbs: true, // added sugar is over half the carbohydrate

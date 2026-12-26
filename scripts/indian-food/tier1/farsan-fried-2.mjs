@@ -192,8 +192,7 @@ export const DISHES = [
     aliases: [
       'bataka vada', 'batata vada', 'bateta vadas', 'bataka vadas', 'batata vadas', 'batata wada', 'bateta na vada',
       'bataka na vada', 'gujarati batata vada', 'aloo vada', 'aloo bonda', 'potato vada', 'potato bonda',
-      'બટેટા વડા', 'બટાકા વડા', 'બટાટા વડા', 'बटाटा वडा', 'आलू वड़ा', 'आलू बोंडा',
-    ],
+      'બટેટા વડા', 'બટાકા વડા', 'બટાટા વડા', 'बटाटा वडा', 'आलू वड़ा', 'आलू बोंडा', 'bonda'],
     group: 'Farsan, fried',
     processing: 'processed',
     refined_carbs: false, // the carbohydrate is mostly potato and besan
@@ -254,8 +253,7 @@ export const DISHES = [
       'kanda bhaji', 'kanda bhajia', 'kanda na bhajiya', 'kanda na bhajia', 'kanda bhajji', 'dungli na bhajiya',
       'dungri na bhajiya', 'onion bhajiya', 'onion bhaji', 'onion bhajia', 'onion pakoda', 'onion pakora',
       'pyaz pakoda', 'pyaz ke pakode', 'pyaaz pakora', 'onion fritters', 'કાંદા ભજીયા', 'કાંદાના ભજીયા',
-      'ડુંગળીના ભજીયા', 'कांदा भजी', 'प्याज पकोड़ा', 'प्याज के पकोड़े',
-    ],
+      'ડુંગળીના ભજીયા', 'कांदा भजी', 'प्याज पकोड़ा', 'प्याज के पकोड़े', 'bhajiya', 'bhajia', 'peyaji'],
     group: 'Farsan, fried',
     processing: 'processed',
     refined_carbs: false, // besan and onion
@@ -351,11 +349,10 @@ export const DISHES = [
     id: 'marcha-na-bhajiya',
     name: 'Marcha na bhajiya',
     aliases: [
-      'marcha bhajiya', 'marcha na bhajia', 'marcha bhajia', 'mirchi bhajiya', 'mirchi bhajia', 'mirchi bajji',
+      'marcha bhajiya', 'marcha na bhajia', 'marcha bhajia', 'mirchi bhajiya', 'mirchi bhajia',
       'mirchi pakoda', 'mirchi pakora', 'chilli bhajia', 'chilli bhajiya', 'green chilli bhajia', 'green chili pakoda',
-      'chilli pakora', 'mirapakaya bajji', 'milagai bajji', 'bhavnagri marcha bhajiya', 'bhavnagri mirchi pakoda',
-      'મરચાના ભજીયા', 'મરચાં ભજીયા', 'ભાવનગરી મરચાના ભજીયા', 'मिर्ची पकोड़ा', 'मिर्च के पकोड़े', 'मिर्ची बज्जी',
-    ],
+      'chilli pakora', 'bhavnagri marcha bhajiya', 'bhavnagri mirchi pakoda',
+      'મરચાના ભજીયા', 'મરચાં ભજીયા', 'ભાવનગરી મરચાના ભજીયા', 'मिर्ची पकोड़ा', 'मिर्च के पकोड़े', 'bharela marcha na bhajiya', 'mirchi bhaji'],
     group: 'Farsan, fried',
     processing: 'processed',
     refined_carbs: false, // besan, rice flour and chilli

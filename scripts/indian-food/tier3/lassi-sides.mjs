@@ -25,8 +25,7 @@ export const DISHES = [
     aliases: [
       'meethi lassi', 'meethi lassi punjabi', 'mithi lassi', 'meetha lassi', 'sweet lassi', 'punjabi lassi', 'punjabi sweet lassi',
       'dahi ki lassi', 'lassi sweet', 'ਲੱਸੀ', 'ਮਿੱਠੀ ਲੱਸੀ', 'लस्सी', 'मीठी लस्सी', 'पंजाबी लस्सी',
-      'sweet yogurt drink', 'indian sweet yogurt drink', 'sweet punjabi yogurt drink',
-    ],
+      'sweet yogurt drink', 'indian sweet yogurt drink', 'sweet punjabi yogurt drink', 'patiala lassi', 'malai lassi'],
     group: 'Lassi, pickles and sides',
     processing: 'whole',
     refined_carbs: true, // the added sugar is about two thirds of the carbohydrate; the rest is lactose
@@ -133,9 +132,9 @@ export const DISHES = [
     id: 'pudina-chutney',
     name: 'Pudina chutney',
     aliases: [
-      'pudine ki chutney', 'pudina chatni', 'pudina chutni', 'pudine di chutney', 'dahi pudina chutney', 'pudina dahi chutney',
+      'pudine ki chutney', 'pudina chatni', 'pudina chutni', 'pudine di chutney', 'pudina dahi chutney',
       'dahi wali pudina chutney', 'pudina dahi ki chutney', 'पुदीना चटनी', 'पुदीने की चटनी', 'दही पुदीना चटनी', 'ਪੁਦੀਨਾ ਚਟਨੀ',
-      'ਪੁਦੀਨੇ ਦੀ ਚਟਨੀ', 'mint chutney', 'mint yogurt chutney', 'mint curd chutney', 'mint yoghurt chutney', 'mint yogurt dip',
+      'ਪੁਦੀਨੇ ਦੀ ਚਟਨੀ', 'mint chutney', 'mint curd chutney', 'mint yoghurt chutney', 'mint yogurt dip',
       'tikka chutney', 'tandoori mint chutney',
     ],
     group: 'Lassi, pickles and sides',
@@ -184,8 +183,7 @@ export const DISHES = [
       'gobhi shalgam gajar da achar', 'gobhi shalgam gajar da achaar', 'gajar gobhi aur shalgam ka achar', 'gobhi gajar shalgum ka achar',
       'shalgam gajar gobhi ka achar', 'gajar gobi shalgam achaar', 'punjabi winter pickle', 'punjabi mix vegetable pickle',
       'ਗੋਭੀ ਗਾਜਰ ਸ਼ਲਗਮ ਦਾ ਅਚਾਰ', 'ਗਾਜਰ ਗੋਭੀ ਸ਼ਲਗਮ ਅਚਾਰ', 'गाजर गोभी शलगम का अचार', 'गोभी गाजर शलगम का अचार', 'गाजर गोभी शलगम अचार',
-      'cauliflower carrot turnip pickle', 'carrot cauliflower turnip pickle', 'sweet and sour winter vegetable pickle',
-    ],
+      'cauliflower carrot turnip pickle', 'carrot cauliflower turnip pickle', 'sweet and sour winter vegetable pickle', 'gobi shalgam gajar achar', 'gobhi shalgam achar'],
     group: 'Lassi, pickles and sides',
     processing: 'processed', // preserved with salt, vinegar and oil
     refined_carbs: true, // most of the carbohydrate is the jaggery

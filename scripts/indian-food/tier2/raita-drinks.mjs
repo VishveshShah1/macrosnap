@@ -125,8 +125,7 @@ export const DISHES = [
     aliases: [
       'baingan ka chokha', 'baigan chokha', 'baigan ka chokha', 'bengan ka chokha', 'baingan choka', 'bhanta chokha',
       'bhanta ka chokha', 'bihari baingan chokha', 'litti wala baingan chokha', 'बैंगन का चोखा', 'बैंगन चोखा', 'भंटा चोखा',
-      'भंटा का चोखा', 'brinjal chokha', 'eggplant chokha', 'roasted brinjal chokha', 'bihari roasted eggplant mash',
-    ],
+      'भंटा का चोखा', 'brinjal chokha', 'eggplant chokha', 'roasted brinjal chokha', 'bihari roasted eggplant mash', 'bengena pitika', 'begun bhorta', 'begun bharta'],
     group: 'Raita, chokha and chutneys',
     processing: 'whole',
     refined_carbs: false,
@@ -245,8 +244,7 @@ export const DISHES = [
     name: 'Jaljeera',
     aliases: [
       'jal jeera', 'jal jira', 'jaljira', 'jaljeera pani', 'jal jeera pani', 'जलजीरा', 'जल जीरा', 'जलजीरा पानी',
-      'jaljeera drink', 'cumin mint drink', 'cumin water drink', 'mint cumin cooler', 'indian cumin cooler',
-    ],
+      'jaljeera drink', 'cumin mint drink', 'cumin water drink', 'mint cumin cooler', 'indian cumin cooler', 'jeera water drink'],
     group: 'Drinks',
     processing: 'whole',
     refined_carbs: false, // spices, souring and a little sugar: the sugar is under half the carbohydrate
@@ -453,8 +451,7 @@ export const DISHES = [
       'aam ka achaar', 'aam ka aachar', 'aam achar', 'aam ka athana', 'kairi ka achar', 'keri ka achar',
       'punjabi aam ka achar', 'rajasthani aam ka achar', 'aam ka tel wala achar', 'आम का अचार', 'आम अचार', 'कैरी का अचार',
       'पंजाबी आम का अचार', 'north indian mango pickle', 'mustard oil mango pickle', 'mango pickle in mustard oil',
-      'punjabi mango pickle',
-    ],
+      'punjabi mango pickle', 'mango pickle', 'avakaya', 'avakai'],
     group: 'Raita, chokha and chutneys',
     processing: 'processed', // salted and preserved in oil
     refined_carbs: false,

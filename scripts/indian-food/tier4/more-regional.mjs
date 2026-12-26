@@ -23,7 +23,7 @@ export const DISHES = [
   pair('Lauki yakhni', X, ['lauki yakhni', 'dudhi yakhni', 'doodhi yakhni', 'kashmiri lauki', 'lauki ki yakhni', 'veg yakhni', 'लौकी यखनी'], {
     a: ['https://maayeka.com/2012/04/kashmiri-doodhi-yakhni.html', { bottle_gourd: 400, yogurt: 245, fennel_seed: 3, dry_ginger: 2.7, cloves: 0.4, cardamom: 0.4, cumin: 2.1, turmeric: 1, chilli_powder: 1.8, salt: 3, fat: 9, water: 150 }], fat: oil(2, 'mustard_oil'), loss: 15, how: 'About 15% cooks off (assumed).', whole: true, serve: bowl(200),
   }),
-  pair('Veg korma', X, ['veg korma', 'vegetable korma', 'veg kurma', 'vegetable kurma', 'veg kuruma', 'mix veg kurma', 'hotel kurma', 'white kurma', 'saravana bhavan kurma', 'वेज कोरमा', 'வெஜ் குருமா', 'વેજ કોરમા'], {
+  pair('Veg korma', X, ['veg korma', 'vegetable korma', 'veg kurma', 'vegetable kurma', 'veg kuruma', 'mix veg kurma', 'hotel kurma', 'white kurma', 'saravana bhavan kurma', 'वेज कोरमा', 'வெஜ் குருமா', 'વેજ કોરમા', 'korma'], {
     main: ['carrot', 'cauliflower', 'green_beans', 'peas', 'potato'], a: ['https://simpleindianmeals.com/veg-korma/', { potato: 125, green_beans: 50, peas: 72.5, carrot: 64, cauliflower: 53.5, water: 360, fat: 40.8, onion: 160, green_chilli: 6, ginger: 6, garlic: 12, cashews: 34.25, yogurt: 245, coriander_powder: 1.8, cumin: 1.05, salt: 6, sugar: 12.6, cloves: 0.2, cardamom: 0.4, cinnamon: 1, black_pepper: 0.18 }], b: ['https://www.cookwithmanali.com/vegetable-kurma/', { coconut_fresh: 40, poppy_seed: 5.6, cashews: 16, chana_dal: 12.5, water: 480, fat: 27.2, cloves: 0.3, cardamom: 0.8, cinnamon: 1, onion: 110, ginger: 5, garlic: 5, tomato: 200, coriander_powder: 3.6, turmeric: 1.5, red_chilli_dried: 0.39, salt: 4.5, carrot: 64, green_beans: 50, cauliflower: 107, potato: 150, peas: 48.33, coriander_leaves: 1 }],
     fat: oil(), loss: 18, how: GRAVY, whole: true, serve: bowl(210),
   }),
@@ -93,7 +93,7 @@ export const DISHES = [
   }),
 
   // Eggs
-  pair('Egg masala', X, ['egg masala', 'egg roast curry', 'anda masala', 'egg kurma', 'mutta curry', 'egg butter masala', 'dimer dalna', 'अंडा मसाला', 'ઈંડા મસાલા', 'முட்டை குழம்பு', 'ডিমের ডালনা'], {
+  pair('Egg masala', X, ['egg masala', 'egg roast curry', 'anda masala', 'egg kurma', 'mutta curry', 'egg butter masala', 'अंडा मसाला', 'ઈંડા મસાલા', 'முட்டை குழம்பு'], {
     main: 'egg', a: ['https://theyummydelights.com/egg-masala-curry-recipe/', { egg: 300, green_chilli: 8, garlic: 27, ginger: 6, cumin: 2.1, onion: 220, turmeric: 2.25, red_chilli_dried: 1.93, coriander_powder: 3.6, salt: 6, tomato_puree_canned: 250, fat: 27.2, water: 150 }], b: ['https://www.whiskaffair.com/egg-butter-masala/', { egg: 275, fat: 97.6, ginger: 5, garlic: 5, onion: 80, tomato: 180, red_chilli_dried: 1.54, salt: 3, cream: 30, honey: 7, cashews: 24, water: 150 }],
     fat: oil(1.8), loss: 15, how: 'The gravy loses about 15% (assumed).', whole: true, serve: [['katori', { g: 220 }, '1 katori (200 ml)', 'Assumed: about 1½ eggs']],
   }),
@@ -106,7 +106,7 @@ export const DISHES = [
   }),
 
   // Chicken
-  pair('Pepper chicken', X, ['pepper chicken', 'chicken pepper fry', 'pepper chicken fry', 'milagu kozhi varuval', 'pepper chicken masala', 'kali mirch chicken', 'kurumulaku chicken', 'மிளகு கோழி வறுவல்'], {
+  pair('Pepper chicken', X, ['pepper chicken', 'chicken pepper fry', 'pepper chicken fry', 'milagu kozhi varuval', 'pepper chicken masala', 'kurumulaku chicken', 'மிளகு கோழி வறுவல்'], {
     main: 'chicken', a: ['https://theyummydelights.com/pepper-chicken-recipe/', { chicken: 360, yogurt: 61.25, ginger: 5, garlic: 5, cumin: 2.1, black_pepper: 4.6, fennel_seed: 2, coriander_powder: 7.5, cinnamon: 1, cardamom: 0.4, cloves: 0.4, fat: 27.2, onion: 220, turmeric: 0.75, chilli_powder: 0.9, lemon_juice: 15, salt: null }], b: ['https://www.sharmispassions.com/pepper-chicken-dry/', { chicken: 180, onion: 80, ginger: 2.5, garlic: 2.5, turmeric: 0.75, chilli_powder: 0.45, black_pepper: 2.87, fennel_seed: 2, coriander_powder: 0.9, cinnamon: 1, cloves: 0.2, cardamom: 0.4, cumin: 1.05, salt: null, fat: 18 }],
     fat: oil(2), loss: 28, how: THICK, whole: true, serve: bowl(180),
   }),
@@ -154,12 +154,12 @@ export const DISHES = [
     main: 'goat', a: ['https://sinfullyspicy.com/laal-maas-rajasthani-red-mutton-curry/', { fat: 51.2, onion: 160, goat: 385, garlic: 4.25, ginger: 3, chilli_powder: 2.7, turmeric: 0.38, coriander_powder: 2.7, greek_yogurt: 100, salt: 7.5, lemon_juice: 7.5, cloves: 0.3, cardamom: 0.2, cinnamon: 1, black_pepper: 0.33, red_chilli_dried: 9, water: 240 }], b: ['https://www.whiskaffair.com/rajasthani-laal-maas/', { goat: 770, salt: 12, ginger: 10, garlic: 43, lemon_juice: 15, red_chilli_dried: 25, cloves: 0.7, cardamom: 1.4, cinnamon: 1, fat: 81.6, onion: 320, yogurt: 245, turmeric: 1.5, coriander_powder: 3.6, cumin: 1.05, water: 480 }],
     fat: oil(1.7, 'ghee'), loss: 25, how: 'Slow-cooked: about a quarter lost (assumed).', whole: true, serve: bowl(210),
   }),
-  pair('Bhuna gosht', X, ['bhuna gosht', 'bhuna mutton', 'mutton bhuna', 'mutton masala', 'mutton fry', 'mutton roast', 'mutton sukka', 'railway mutton curry', 'भुना गोश्त', 'मटन मसाला', 'મટન મસાલા'], {
+  pair('Bhuna gosht', X, ['bhuna gosht', 'bhuna mutton', 'mutton bhuna', 'mutton masala', 'mutton roast', 'railway mutton curry', 'भुना गोश्त', 'मटन मसाला', 'મટન મસાલા'], {
     a: ['https://www.whiskaffair.com/bhuna-goshth/', { goat: 385, fat: 54.4, cloves: 0.35, cardamom: 0.8, cinnamon: 1, onion: 240, ginger: 4, garlic: 5.6, green_chilli: 8, salt: 6, yogurt: 122.5, red_chilli_dried: 1.54, coriander_powder: 3.6, coriander_leaves: 2, water: 200 }], fat: oil(1.7, 'mustard_oil'), loss: 33, how: 'Cooked until the masala is dry: about a third lost (assumed).', whole: true, serve: bowl(190),
   }),
 
   // Fish and seafood
-  pair('Prawn masala', X, ['prawn masala', 'prawns masala', 'shrimp masala', 'prawn curry', 'prawns curry', 'shrimp curry', 'jhinga masala', 'kolambi masala', 'chemmeen curry', 'prawn fry', 'झींगा मसाला', 'कोळंबी मसाला', 'ചെമ്മീൻ കറി', 'પ્રોન મસાલા'], {
+  pair('Prawn masala', X, ['prawn masala', 'prawns masala', 'shrimp masala', 'prawn curry', 'prawns curry', 'shrimp curry', 'jhinga masala', 'kolambi masala', 'chemmeen curry', 'झींगा मसाला', 'कोळंबी मसाला', 'ചെമ്മീൻ കറി', 'પ્રોન મસાલા'], {
     main: 'prawns', a: ['https://pipingpotcurry.com/shrimp-masala/', { prawns: 453.6, lemon_juice: 15, red_chilli_dried: 1.16, turmeric: 3, salt: 6, fat: 27.2, mustard_seed: 2, green_chilli: 4, onion: 160, ginger: 3, garlic: 4.25, tomato: 135, water: 60, black_pepper: 1.15 }], b: ['https://sinfullyspicy.com/shrimp-masala/', { prawns: 500, fat: 54.4, cumin: 1.05, fenugreek_seed: 0.13, onion: 150, ginger: 3, garlic: 2.8, coriander_powder: 2.7, chilli_powder: 3.15, turmeric: 1.5, salt: 6, tomato: 300, tomato_ketchup: 34, sugar: 0.4, water: 80 }],
     fat: oil(1.8), loss: 22, how: 'Prawns and masala lose about 22% (assumed).', whole: true, serve: bowl(200),
   }),

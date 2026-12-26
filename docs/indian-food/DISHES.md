@@ -1,6 +1,6 @@
 # Indian dishes for MacroSnap
 
-The library has 814 entries: 761 dishes and 53 plates (whole meals such as pav bhaji), plus four add-ons. By tier: 220 Gujarati, 109 North Indian, 92 Punjabi and 393 More Indian. [Method and limitations](METHOD.md) describes estimates, including eight lower-confidence fried foods.
+The library has 1374 entries: 1304 dishes and 70 plates (whole meals such as pav bhaji), plus four add-ons. By tier: 246 Gujarati, 174 North Indian, 110 Punjabi and 844 More Indian. [Method and limitations](METHOD.md) describes estimates, including eight lower-confidence fried foods.
 
 ## How this list works
 
@@ -81,7 +81,7 @@ recipe search for the first group is at the top of `pass2-shaak.mjs`.
 - [x] Sev dungri nu shaak (sev and onion)
 - [x] Dahi tikhari (curd tempered with garlic and chilli)
 - [x] Dhokli nu shaak (besan dhokli in gravy)
-- [ ] Valor muthiya nu shaak
+- [x] Valor muthiya nu shaak
 - [x] Tuver totha (dried green tuvar in gravy)
 
 ## 3. Kathol: whole pulses and beans (8)
@@ -1272,7 +1272,730 @@ South Indian, Maharashtrian, Bengali, Indo-Chinese, street food, mithai and drin
 
 ## Looked for and left out (2026-12-26)
 
-- **No page with weights that could be read:** doi maach, macher kalia, bhapa ilish, chapli and galouti kebab, salli boti,
+*All of these were built or matched in the second round below, from new searches.*
+
+- **No page with weights that could be read then:** doi maach, macher kalia, bhapa ilish, chapli and galouti kebab, salli boti,
   kand puri, dal pithi, meetha paan, patishapta, nolen gur sandesh, kheer kadam.
-- **USDA has nothing close to the main ingredient:** ker sangri, bathua, singhara.
-- **Not looked for:** beef and pork dishes, packaged biscuits and soft drinks (scan the barcode for those).
+- **No close USDA food was found then:** ker sangri, bathua, singhara (stand-ins are used now, and noted).
+- **Not looked for then:** beef and pork dishes, packaged biscuits and soft drinks.
+
+# The second 2026-12-26 round
+
+You asked "is there any other foods left?" and then "build them all". Two lists of names (908 and 694) were run through the
+search; the names it did not know became these 560 dishes and plates, or new spellings of dishes already here.
+
+- **¹ = one recipe only,** as above. The food card says so.
+- **Plain foods** (fruit, nuts, bread, milk, tea) are their USDA rows. **Packaged snacks** come from their label.
+
+# Tier 1, second round of 2026-12-26
+
+More Gujarati food.
+
+## 72. Shaak with rasa (1)
+
+- [x] Lasan nu shaak (¹)
+
+## 73. Breakfast and street snacks (6)
+
+- [x] Ponk (¹)
+- [x] Ponk bhel (¹)
+- [x] Bhakhri pizza (¹)
+- [x] Surti anda ghotala (¹)
+- [x] Dahi cheeni (¹)
+- [x] Surti aloo puri (¹)
+
+## 74. Farsan, fried (2)
+
+- [x] Ponk vada (¹)
+- [x] Kand puri (¹)
+
+## 75. Sweets (5)
+
+- [x] Sata
+- [x] Dalia chikki (¹)
+- [x] Anjeer pak
+- [x] Katlu
+- [x] Kachariyu
+
+## 76. Nasto (2)
+
+- [x] Masala khakhra
+- [x] Vagharela mamra
+
+## 77. Chutneys, pickles and sides (2)
+
+- [x] Amla murabba
+- [x] Lagan nu achaar
+
+## 78. Kathol (2)
+
+- [x] Rangoon vaal nu shaak
+- [x] Val ni dal (¹)
+
+## 79. Farsan, steamed (2)
+
+- [x] Mag na dhokla
+- [x] Sandwich dhokla
+
+## 80. Drinks (2)
+
+- [x] Raab
+- [x] Ukado
+
+## 81. Shaak, dry (3)
+
+- [x] Kaju karela nu shaak
+- [x] Bharela marcha
+- [x] Turiya patra (¹)
+
+## 82. Farali (1)
+
+- [x] Ratalu nu shaak (¹)
+
+## 83. Dal and kadhi (1)
+
+- [x] Trevti dal (¹)
+
+# Tier 2, second round of 2026-12-26
+
+More North Indian food, with Kashmiri, Bihari, Himachali and Kumaoni dishes.
+
+## 84. Raita, chokha and chutneys (9)
+
+- [x] Bathua raita
+- [x] Pineapple raita
+- [x] Onion raita
+- [x] Mint raita
+- [x] Nimbu ka achar
+- [x] Lehsun ka achar
+- [x] Mixed pickle
+- [x] Gajar ka achar
+- [x] Mirchi ka achar (¹)
+
+## 85. Dal, kadhi and pulses (5)
+
+- [x] Dal bukhara
+- [x] Bhatt ki churkani
+- [x] Urad dal
+- [x] Rajma gogji
+- [x] Dal pithi
+
+## 86. Sabzi, dry (4)
+
+- [x] Ker sangri
+- [x] Aloo ke gutke
+- [x] Gobi matar
+- [x] Tawa sabzi
+
+## 87. Sabzi with gravy (4)
+
+- [x] Kafuli
+- [x] Chana madra
+- [x] Haak saag
+- [x] Arbi masala
+
+## 88. Breads (6)
+
+- [x] Siddu
+- [x] Babru
+- [x] Bafla
+- [x] Bakarkhani (¹)
+- [x] Multigrain roti (¹)
+- [x] Soya keema paratha (¹)
+
+## 89. Rice (2)
+
+- [x] Awadhi biryani
+- [x] Khichda
+
+## 90. Breakfast, chaat and snacks (11)
+
+- [x] Dal pitha
+- [x] Dhuska
+- [x] Matar chaat
+- [x] Fruit chaat
+- [x] Kanji vada
+- [x] Dal moth (¹)
+- [x] Garadu
+- [x] Palak patta chaat
+- [x] Paneer stuffed chilla
+- [x] Paneer stuffed moong dal chilla (¹)
+- [x] Sprouts chilla
+
+## 91. Sweets (8)
+
+- [x] Sattu ladoo
+- [x] Parwal ki mithai
+- [x] Makhan malai (¹)
+- [x] Bal mithai
+- [x] Singori (¹)
+- [x] Mawa bati (¹)
+- [x] Jhangora ki kheer
+- [x] Ganne ki kheer
+
+## 92. Eggs, chicken and mutton (13)
+
+- [x] Galouti kebab
+- [x] Kakori kebab
+- [x] Boti kebab (¹)
+- [x] Chapli kebab
+- [x] Burra kebab
+- [x] Brain masala
+- [x] Gushtaba
+- [x] Rista
+- [x] Tabak maaz
+- [x] Mutton yakhni (¹)
+- [x] Paya
+- [x] Murgh musallam (¹)
+- [x] Chicken liver fry
+
+## 93. Drinks (1)
+
+- [x] Noon chai
+
+## 94. Plates (2)
+
+- [x] Dal bafla
+- [x] Himachali dham
+
+# Tier 3, second round of 2026-12-26
+
+More Punjabi, tandoori and restaurant food.
+
+## 95. Breads (3)
+
+- [x] Aloo pyaz paratha (¹)
+- [x] Kashmiri naan (¹)
+- [x] Peshawari naan
+
+## 96. Tandoor, chicken and fish (12)
+
+- [x] Paneer malai tikka
+- [x] Hariyali chicken tikka
+- [x] Tandoori mushroom
+- [x] Tandoori gobi
+- [x] Tandoori aloo
+- [x] Chicken angara (¹)
+- [x] Chicken kali mirch
+- [x] Karahi gosht
+- [x] Hariyali paneer tikka
+- [x] Tangdi kebab
+- [x] Chicken lababdar (¹)
+- [x] Paneer wrap
+
+## 97. Paneer and sabzi (3)
+
+- [x] Achari paneer
+- [x] Paneer kali mirch
+- [x] Cheese butter masala (¹)
+
+# Tier 4, second round of 2026-12-26
+
+South Indian, Maharashtrian, Goan, Parsi, Bengali, Odia, Assamese, Northeast, Indo-Chinese, street food, sweets, drinks, breakfast and plain foods.
+
+## 98. Bengali (30)
+
+- [x] Doi maach
+- [x] Macher kalia (¹)
+- [x] Kabiraji cutlet
+- [x] Bengali fish fry (¹)
+- [x] Jhinge posto
+- [x] Mochar ghonto (¹)
+- [x] Echorer dalna
+- [x] Dhokar dalna
+- [x] Labra
+- [x] Chorchori
+- [x] Basanti pulao
+- [x] Chicken rezala
+- [x] Mutton rezala (¹)
+- [x] Chicken chaap
+- [x] Mutton chaap (¹)
+- [x] Mutton chop (¹)
+- [x] Dimer devil (¹)
+- [x] Radhaballabhi
+- [x] Mango chutney (Bengali) (¹)
+- [x] Aloo kabli (¹)
+- [x] Lau chingri (¹)
+- [x] Chingri bhapa
+- [x] Pabda machher tel jhol (¹)
+- [x] Chitol machher muithya (¹)
+- [x] Kosha murgi
+- [x] Dimer dalna
+- [x] Mete kosha (¹)
+- [x] Posto bora (¹)
+- [x] Musur dal bora
+- [x] Tomato khejur chutney
+
+## 99. Mithai and sweets (50)
+
+- [x] Nolen gur sandesh
+- [x] Kheer kadam (¹)
+- [x] Sitabhog
+- [x] Mihidana (¹)
+- [x] Joynagar moa (¹)
+- [x] Patishapta
+- [x] Puli pithe
+- [x] Pista kulfi
+- [x] Mango kulfi
+- [x] Vanilla ice cream
+- [x] Imli goli (¹)
+- [x] Rasabali (¹)
+- [x] Til pitha
+- [x] Pootharekulu (¹)
+- [x] Kakinada kaja
+- [x] Kayi kadubu (¹)
+- [x] Kozhukattai
+- [x] Sajjappa
+- [x] Belgaum kunda
+- [x] Osmania biscuit
+- [x] Paal payasam
+- [x] Dodol (¹)
+- [x] Patoleo
+- [x] Lagan nu custard
+- [x] Kharvas (¹)
+- [x] Santra barfi (¹)
+- [x] Naralachi vadi
+- [x] Chanar jilipi
+- [x] Chhena gaja (¹)
+- [x] Chhena jhili
+- [x] Sharkara varatti
+- [x] Ela ada
+- [x] Oats ladoo
+- [x] Ragi ladoo
+- [x] Badam ladoo
+- [x] Gulkand ladoo
+- [x] Chocolate peda
+- [x] Mango peda
+- [x] Suji barfi
+- [x] Kaddu halwa
+- [x] Papaya halwa
+- [x] Tirunelveli halwa (¹)
+- [x] Chana dal halwa
+- [x] Anda halwa (¹)
+- [x] Apple halwa
+- [x] Singhara halwa (¹)
+- [x] Therattipal
+- [x] Rasmalai cake (¹)
+- [x] Gulab jamun cheesecake (¹)
+- [x] Khajur satori (¹)
+
+## 100. Drinks (50)
+
+- [x] Adrak chai
+- [x] Elaichi chai
+- [x] Black tea
+- [x] Green tea
+- [x] Lemon tea
+- [x] Black coffee
+- [x] Coffee with milk
+- [x] Kesar milk
+- [x] Masala milk
+- [x] Bournvita milk
+- [x] Horlicks milk
+- [x] Strawberry shake
+- [x] Sitafal shake (¹)
+- [x] Oreo shake
+- [x] Mango juice
+- [x] Orange juice
+- [x] Mosambi juice (¹)
+- [x] Pomegranate juice
+- [x] Bel sharbat (¹)
+- [x] Khus sharbat (¹)
+- [x] Amla juice
+- [x] Bottled mango drink
+- [x] Thums Up
+- [x] Limca
+- [x] Sukku kaapi
+- [x] Irani chai
+- [x] Papaya shake
+- [x] Avocado shake
+- [x] Anjeer shake
+- [x] Badam shake
+- [x] Peanut butter shake
+- [x] Dry fruit shake
+- [x] Apple shake
+- [x] Cold coco (¹)
+- [x] Masala coke
+- [x] Carrot juice
+- [x] Pineapple juice
+- [x] Grape juice
+- [x] Apple juice
+- [x] ABC juice
+- [x] Guava juice (¹)
+- [x] Lauki juice
+- [x] Karela juice (¹)
+- [x] Jamun juice (¹)
+- [x] Imli sharbat
+- [x] Ragi ambli
+- [x] Barley water
+- [x] Jeera water
+- [x] Falsa sharbat
+- [x] Whey protein shake
+
+## 101. Fruit and plain foods (48)
+
+- [x] Mango
+- [x] Papaya
+- [x] Chikoo
+- [x] Sitafal
+- [x] Guava
+- [x] Jamun
+- [x] Litchi
+- [x] Ber
+- [x] Amla
+- [x] Star fruit
+- [x] Jackfruit (ripe)
+- [x] Pomegranate
+- [x] Watermelon
+- [x] Pineapple
+- [x] Grapes
+- [x] Strawberries
+- [x] Pear
+- [x] Peach
+- [x] Plum
+- [x] Kiwi
+- [x] Fresh fig
+- [x] Mosambi (fruit)
+- [x] Almonds
+- [x] Cashews
+- [x] Pistachios
+- [x] Walnuts
+- [x] Peanuts (roasted)
+- [x] Raisins
+- [x] Dates
+- [x] Dried figs
+- [x] Mixed dry fruits
+- [x] Fresh coconut
+- [x] Paneer (plain)
+- [x] Tofu
+- [x] Sprouted moong
+- [x] Popcorn (plain)
+- [x] Mishri
+- [x] Cheese slice
+- [x] Boiled egg
+- [x] Milk (whole)
+- [x] Sweet corn (boiled)
+- [x] Honey
+- [x] Sugar
+- [x] White bread
+- [x] Brown bread
+- [x] Cucumber
+- [x] Brown rice
+- [x] Boiled chicken
+
+## 102. Packaged snacks (16)
+
+- [x] Parle-G
+- [x] Marie biscuit
+- [x] Good Day biscuit
+- [x] Bourbon biscuit
+- [x] Hide & Seek
+- [x] Monaco biscuit
+- [x] Krackjack
+- [x] Jeera biscuit
+- [x] Lay’s Magic Masala
+- [x] Kurkure
+- [x] Bingo Mad Angles
+- [x] Amla candy
+- [x] Dairy Milk
+- [x] Poppins
+- [x] Cream roll (¹)
+- [x] Churan goli
+
+## 103. Street food and chaat (40)
+
+- [x] Toast with butter
+- [x] French fries
+- [x] Ragda
+- [x] Cheese Maggi
+- [x] Egg Maggi
+- [x] Paneer tikka sandwich
+- [x] Grilled sandwich
+- [x] Chicken shawarma (¹)
+- [x] Paneer pizza
+- [x] Bhutta
+- [x] Shakarkandi chaat
+- [x] Mixed vegetable pakora
+- [x] Tofu bhurji
+- [x] Poha cutlet
+- [x] Paneer burger
+- [x] Bombay toast
+- [x] Chole tikki
+- [x] Kachori chaat
+- [x] Meetha paan (¹)
+- [x] Ice gola
+- [x] Paneer frankie
+- [x] Cheese frankie
+- [x] Crispy fried chicken
+- [x] Veg pizza (homemade)
+- [x] Bread pizza cups (¹)
+- [x] Corn sandwich
+- [x] Veg club sandwich (¹)
+- [x] Chicken club sandwich (¹)
+- [x] Egg chaat (¹)
+- [x] Falafel
+- [x] Paneer cutlet
+- [x] Sweet potato tikki
+- [x] Potato wedges
+- [x] Garlic bread (¹)
+- [x] Chicken burger (homemade)
+- [x] Grilled dosa sandwich (¹)
+- [x] Choris pao (¹)
+- [x] Chicken baida roti (¹)
+- [x] Mutton kathi roll (¹)
+- [x] Kheema ghotala (¹)
+
+## 104. Curries from across India (43)
+
+- [x] Soyabean curry (¹)
+- [x] Gutti vankaya
+- [x] Bendakaya pulusu
+- [x] Mutton chukka
+- [x] Kerala beef fry
+- [x] Beef curry (¹)
+- [x] Meen pollichathu
+- [x] Nethili fry
+- [x] Natu kodi pulusu
+- [x] Chepala pulusu
+- [x] Fish curry
+- [x] Royyala vepudu
+- [x] Mutton kuzhambu
+- [x] Kozhi varuval (¹)
+- [x] Ennegayi
+- [x] Kori gassi
+- [x] Kori rotti (¹)
+- [x] Pandi curry
+- [x] Kappa puzhukku (¹)
+- [x] Pork vindaloo (¹)
+- [x] Sorpotel
+- [x] Prawn balchao
+- [x] Ros omelette (¹)
+- [x] Patra ni machhi
+- [x] Salli boti
+- [x] Salli per eedu (¹)
+- [x] Bihari chicken curry
+- [x] Champaran mutton (¹)
+- [x] Kerala duck roast
+- [x] Tofu curry
+- [x] Palak tofu
+- [x] Gongura chicken
+- [x] Gongura mutton (¹)
+- [x] Kerala chicken stew
+- [x] Kerala mutton stew
+- [x] Prawn roast (¹)
+- [x] Prawn ghee roast
+- [x] Squid fry (¹)
+- [x] Squid ghee roast (¹)
+- [x] Sura puttu
+- [x] Rava fish fry
+- [x] Goan prawn curry
+- [x] Tisrya sukka
+
+## 105. Odia, Assamese and Northeast (21)
+
+- [x] Pakhala
+- [x] Santula
+- [x] Macha besara
+- [x] Dahibara aloodum (¹)
+- [x] Masor tenga
+- [x] Khar
+- [x] Pork with bamboo shoot (¹)
+- [x] Smoked pork (Naga)
+- [x] Jadoh
+- [x] Eromba
+- [x] Singju
+- [x] Galho
+- [x] Sel roti
+- [x] Gundruk soup
+- [x] Phagshapa
+- [x] Aloo pitika
+- [x] Chicken thukpa (¹)
+- [x] Sha phaley
+- [x] Kanika
+- [x] Mudhi mansa (¹)
+- [x] Chamthong (¹)
+
+## 106. South Indian tiffin (22)
+
+- [x] Thatte idli
+- [x] Ragi idli
+- [x] Mini idli sambar (¹)
+- [x] Rasam vada
+- [x] Onion dosa (¹)
+- [x] Onion rava dosa
+- [x] Jackfruit chips (¹)
+- [x] Seedai
+- [x] Achappam
+- [x] Kuzhalappam (¹)
+- [x] Kotte kadubu (¹)
+- [x] Ammini kozhukattai (¹)
+- [x] Sarva pindi (¹)
+- [x] Jini dosa
+- [x] Pizza dosa
+- [x] Cone dosa (¹)
+- [x] Mirchi bajji
+- [x] Egg dosa (¹)
+- [x] Chicken keema dosa (¹)
+- [x] Podi dosa (¹)
+- [x] Wheat dosa
+- [x] Sakinalu
+
+## 107. Sambar, rasam and sides (18)
+
+- [x] Pulissery (¹)
+- [x] Kaalan
+- [x] Kosambari
+- [x] Gongura pachadi
+- [x] Gongura pappu
+- [x] Dondakaya fry
+- [x] Allam pachadi
+- [x] Pachi pulusu
+- [x] Pepper rasam
+- [x] Mudda pappu (¹)
+- [x] Horse gram rasam
+- [x] Keerai masiyal
+- [x] Theeyal
+- [x] Injipuli
+- [x] Vellarikka kichadi
+- [x] Beetroot pachadi (¹)
+- [x] Pineapple gojju (¹)
+- [x] Tomato gojju (¹)
+
+## 108. Biryani and pulao (8)
+
+- [x] Ambur biryani (¹)
+- [x] Thalassery biryani
+- [x] Dindigul biryani (¹)
+- [x] Tawa pulao
+- [x] Donne biryani (¹)
+- [x] Kappa biryani (¹)
+- [x] Egg pulao
+- [x] Berry pulao (¹)
+
+## 109. South Indian rice (1)
+
+- [x] Rice kanji
+
+## 110. Indo-Chinese (26)
+
+- [x] Egg noodles
+- [x] Egg fried rice
+- [x] Burnt garlic fried rice
+- [x] Singapore noodles
+- [x] Chicken spring roll
+- [x] Lemon coriander soup
+- [x] Dragon chicken
+- [x] Dragon paneer
+- [x] Afghani momos (¹)
+- [x] Tomato soup
+- [x] Soya manchurian
+- [x] Chilli potato
+- [x] Fried wonton (¹)
+- [x] Honey chilli cauliflower
+- [x] Schezwan chicken (¹)
+- [x] Kung pao chicken
+- [x] Honey garlic chicken
+- [x] Lemon chicken
+- [x] Crispy vegetables
+- [x] Mushroom fried rice
+- [x] Paneer fried rice
+- [x] Paneer noodles (¹)
+- [x] Wonton soup (¹)
+- [x] Veg clear soup (¹)
+- [x] Chicken clear soup (¹)
+- [x] Chicken sweet corn soup
+
+## 111. Maharashtrian (28)
+
+- [x] Paneer bhaji
+- [x] Jain bhaji (¹)
+- [x] Katachi amti
+- [x] Aluchi bhaji
+- [x] Pandhra rassa (¹)
+- [x] Tambda rassa
+- [x] Malvani chicken
+- [x] Malvani vade
+- [x] Kombdi vade (¹)
+- [x] Bombil fry (¹)
+- [x] Pomfret fry
+- [x] Prawn koliwada (¹)
+- [x] Saoji chicken (¹)
+- [x] Tarri poha (¹)
+- [x] Patodi (¹)
+- [x] Patwadi rassa (¹)
+- [x] Kakdi koshimbir
+- [x] Metkut (¹)
+- [x] Metkut bhaat (¹)
+- [x] Dadpe pohe
+- [x] Ghavan
+- [x] Amboli (¹)
+- [x] Narali bhaat
+- [x] Sabudana thalipeeth
+- [x] Tandalachi ukad
+- [x] Tandalachi bhakri
+- [x] Varan (¹)
+- [x] Palak pithla (¹)
+
+## 112. Oats, eggs and salads (29)
+
+- [x] Oats porridge with milk (¹)
+- [x] Masala oats
+- [x] Oats upma
+- [x] Oats chilla
+- [x] Oats dosa
+- [x] Oats idli
+- [x] Overnight oats
+- [x] Chia pudding
+- [x] Granola (¹)
+- [x] Muesli with milk
+- [x] Cornflakes with milk
+- [x] Quinoa pulao
+- [x] Quinoa upma
+- [x] Millet upma
+- [x] Millet pongal
+- [x] Fried egg (¹)
+- [x] Cheese omelette
+- [x] Egg white omelette
+- [x] Peanut butter toast
+- [x] Peanut butter banana sandwich
+- [x] Avocado toast
+- [x] Malai toast (¹)
+- [x] Jam toast
+- [x] Rajma salad
+- [x] Chickpea salad
+- [x] Chicken salad
+- [x] Grilled chicken (¹)
+- [x] Grilled fish
+- [x] Tuna sandwich
+
+## 113. Breads (2)
+
+- [x] Bun parotta (¹)
+- [x] Egg parotta (¹)
+
+## 114. Plates (15)
+
+- [x] Paneer pav bhaji
+- [x] Jain pav bhaji
+- [x] Cheese pav bhaji
+- [x] Chow chow bath
+- [x] Onam sadya
+- [x] Upma pesarattu
+- [x] Neer dosa with chicken curry
+- [x] Kappa meen curry
+- [x] Idli chutney
+- [x] Samosa pav
+- [x] Bhajji pav
+- [x] Cheese vada pav
+- [x] Litti chicken
+- [x] Litti mutton
+- [x] Aloo paratha dahi
+
+## Looked for and left out (second round)
+
+- **No page with weights that could be read:** zan, kadak, salam pak, malai gola, umbadiyu, surti kolio, Nadiadi bhusu, churpi,
+  assam laksa, black chicken with sesame, papaya khar, paan shots, paneer lassi.
+- **USDA has nothing close to the main ingredient:** bael fruit on its own, bhang, toddy and neera, wheatgrass juice, the cotton
+  seed in paruthi paal.
+- **Its main ingredient has no weight:** sutarfeni (cups of shredded pastry).
+- These go to the AI estimator when they are named, as any food the library does not know does.

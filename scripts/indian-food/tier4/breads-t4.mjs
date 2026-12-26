@@ -210,7 +210,7 @@ export const DISHES = [
     name: 'Ukadiche modak',
     aliases: [
       'ukdiche modak', 'ukadiche modak steamed', 'ukadi modak', 'ukadiche modaka', 'steamed modak', 'modak',
-      'rice flour modak', 'coconut jaggery modak', 'naivedya modak', 'modakam', 'modhagam', 'modaka', 'sweet kozhukattai',
+      'rice flour modak', 'coconut jaggery modak', 'naivedya modak', 'modakam', 'modhagam', 'modaka',
       'modhaga kozhukattai', 'pooranam kozhukattai', 'उकडीचे मोदक', 'उकडीचा मोदक', 'मोदक',
     ],
     group: 'Maharashtrian',

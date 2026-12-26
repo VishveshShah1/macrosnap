@@ -407,7 +407,8 @@ tier's `plates.mjs`, never a new recipe. Its parts must be real dishes and not o
   used.
 - Every dish has at least two `sources` (the two recipes; add the fat and yield sources too). Since 2026-12-26 a dish may
   rest on one recipe when no second could be read, but only if `estimated` says "Only one home recipe was found." (`pair()`
-  in `two-recipes.mjs` adds it); the unit test refuses one source without that note.
+  in `two-recipes.mjs` adds it); the unit test refuses one source without that note. Plain foods and packaged snacks need only
+  their USDA row or label.
 
 ## When a dish can't be built honestly
 
@@ -418,7 +419,7 @@ don't build it. List it as **not built**, with what you tried. A missing dish is
 
 - `--only` reports no `PROBLEM`. One of its checks is energy: the kcal must be within 15% of 4 × protein + 4 × carbs
   + 9 × fat, or of the same less 2 kcal per gram of fibre (fibre at 2 kcal/g, FAO 2003), which lets raw-vegetable
-  dishes such as kachumber pass.
+  dishes such as kachumber pass. It is skipped under 5 kcal per 100 g (plain tea, jeera water).
 - Read each dish's report line, then judge it:
   - kcal per 100 g against what the dish is (a dry shaak 80–150, dal 60–120, a fried snack 400–580, a milk sweet
     200–450);

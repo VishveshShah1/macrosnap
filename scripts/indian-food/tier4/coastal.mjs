@@ -275,7 +275,7 @@ export const DISHES = [
     aliases: [
       'meen varuval', 'meen varuthathu', 'meen fry', 'vanjaram meen fry', 'vanjaram fry', 'மீன் வறுவல்', 'വറുത്ത മീൻ',
       'मछली फ्राई', 'फिश फ्राई', 'machli fry', 'machhi fry', 'tawa fish fry', 'fish tawa fry', 'masala fish fry',
-      'south indian fish fry', 'kerala fish fry', 'seer fish fry', 'surmai fry', 'surmai tawa fry', 'pan fried fish masala',
+      'south indian fish fry', 'kerala fish fry', 'seer fish fry', 'surmai tawa fry', 'pan fried fish masala',
     ],
     group: 'Curries from across India',
     processing: 'whole',

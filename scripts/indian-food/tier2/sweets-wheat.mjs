@@ -34,8 +34,7 @@ export const DISHES = [
     aliases: [
       'moong dal ka halwa', 'moong ki dal ka halwa', 'moong daal halwa', 'mung dal halwa', 'moong halwa',
       'moong dal sheera', 'मूंग दाल हलवा', 'मूंग दाल का हलवा', 'मूंग की दाल का हलवा', 'yellow lentil halwa',
-      'mung lentil halwa', 'split mung bean pudding',
-    ],
+      'mung lentil halwa', 'split mung bean pudding', 'dal ka halwa'],
     group: 'Sweets',
     processing: 'processed',
     refined_carbs: true, // the added sugar is over half the carbohydrate

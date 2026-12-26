@@ -61,8 +61,7 @@ export const DISHES = [
     aliases: [
       'khoya barfi', 'khoya burfi', 'khoa barfi', 'khoye ki barfi', 'khoya ki barfi', 'mawa barfi', 'mawa burfi',
       'mawa ki barfi', 'doodh barfi', 'doodh ki barfi', 'milk burfi', 'plain barfi', 'plain milk barfi', 'खोया बर्फी',
-      'खोये की बर्फी', 'मावा बर्फी', 'दूध की बर्फी', 'मिल्क बर्फी',
-    ],
+      'खोये की बर्फी', 'मावा बर्फी', 'दूध की बर्फी', 'मिल्क बर्फी', 'barfi', 'burfi'],
     group: 'Mithai and sweets',
     processing: 'processed',
     refined_carbs: true, // the added sugar carries more carbohydrate than the milk's lactose

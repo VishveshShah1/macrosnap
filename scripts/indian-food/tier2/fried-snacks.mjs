@@ -211,8 +211,7 @@ export const DISHES = [
     aliases: [
       'khasta kachauri', 'khasta kachodi', 'moong dal kachori', 'moong dal ki kachori', 'dal kachori', 'dal ki kachori',
       'moong kachori', 'खस्ता कचौरी', 'मूंग दाल कचौरी', 'दाल की कचौरी', 'खस्ता कचोरी',
-      'khasta kachori with moong dal', 'flaky lentil kachori',
-    ],
+      'khasta kachori with moong dal', 'flaky lentil kachori', 'kachori'],
     group: 'Breads',
     processing: 'processed',
     refined_carbs: true, // maida
@@ -323,8 +322,7 @@ export const DISHES = [
     aliases: [
       'papri chaat', 'papdi chat', 'papri chat', 'dahi papdi chaat', 'dahi papri chaat', 'delhi papdi chaat',
       'पापड़ी चाट', 'दही पापड़ी चाट', 'पापडी चाट',
-      'papdi chaat with yogurt', 'papri chaat with curd',
-    ],
+      'papdi chaat with yogurt', 'papri chaat with curd', 'dahi papdi'],
     group: 'Breakfast, chaat and snacks',
     processing: 'processed', // bought papdi and sev
     refined_carbs: true, // maida papdi

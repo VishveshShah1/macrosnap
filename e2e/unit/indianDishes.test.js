@@ -24,10 +24,22 @@ const GROUP_RANGE = {
   'Raita, chokha and chutneys': { kcalMin: 5, sodiumMax: 6000 }, // tier 2's pickle and chokha
   'Lassi, pickles and sides': { kcalMin: 5, sodiumMax: 6000 }, // tier 3's pickle, vinegar onions and chutney
   'Sambar, rasam and sides': { kcalMin: 5, sodiumMax: 6000 }, // tier 4's chutneys and idli podi
-  Drinks: { kcalMin: 5 },
+  Drinks: { kcalMin: 1 }, // plain tea and black coffee
 };
 
-const DISH_RANGE = { gulkand: { carbsMax: 96 } }; // rose petals kept in sugar: its label says 95 g
+const DISH_RANGE = {
+  gulkand: { carbsMax: 96 }, // rose petals kept in sugar: its label says 95 g
+  // Plain foods that are nearly all sugar, fat or salt.
+  sugar: { carbsMax: 100 }, mishri: { carbsMax: 100 }, poppins: { carbsMax: 99 },
+  walnuts: { fatMax: 66, kcalMax: 660 },
+  'cheese-slice': { sodiumMax: 1700 },
+  'jeera-water': { kcalMin: 0 }, // strained seeds in water
+  'boiled-chicken': { proteinMax: 32 }, // plain cooked breast
+  'amla-candy': { carbsMax: 86 }, // dried in sugar
+  'churan-goli': { sodiumMax: 7500 }, // its label says 7.5 g of sodium
+};
+/** One source is enough when it is an analysis of the food itself: a USDA row or the packet's label. */
+const measured = (d) => d.sources.length === 1 && /^USDA (FoodData Central|SR Legacy)|label on Open Food Facts/.test(d.sources[0]);
 
 ok('there are dishes', INDIAN_DISHES.length > 0);
 const seenAlias = new Map();
@@ -41,7 +53,7 @@ for (const d of INDIAN_DISHES) {
   ok(`${tag}: has an alias`, d.aliases.length > 0);
   ok(`${tag}: has a serving`, d.servings.length > 0 && d.servings.every((s) => s.grams > 0 && s.source));
   // Two sources, or one with a note that says so (the app shows the note with the dish).
-  ok(`${tag}: has two sources, or says it has one`, d.sources.length >= 2 || (d.sources.length === 1 && /Only one home recipe was found/.test(d.estimated ?? '')));
+  ok(`${tag}: has two sources, or says it has one`, d.sources.length >= 2 || measured(d) || (d.sources.length === 1 && /Only one home recipe was found/.test(d.estimated ?? '')));
   for (const a of [d.name, ...d.aliases]) {
     const k = norm(a);
     const other = seenAlias.get(k);
@@ -65,12 +77,13 @@ for (const d of INDIAN_DISHES) {
   const atwater = 4 * p.protein_g + 4 * p.carbs_g + 9 * p.fat_g;
   const atwaterFibre = atwater - 2 * (p.fiber_g ?? 0);
   const off = (e) => Math.abs(e - p.kcal) / p.kcal;
-  ok(`${tag}: kcal ~ 4P+4C+9F`, off(atwater) <= 0.15 || off(atwaterFibre) <= 0.15, `${p.kcal} vs ${atwater.toFixed(0)} / ${atwaterFibre.toFixed(0)}`);
+  // (Under 5 kcal, plain tea and black coffee, 15% is a fraction of a kcal: rounding.)
+  ok(`${tag}: kcal ~ 4P+4C+9F`, p.kcal < 5 || off(atwater) <= 0.15 || off(atwaterFibre) <= 0.15, `${p.kcal} vs ${atwater.toFixed(0)} / ${atwaterFibre.toFixed(0)}`);
 
   // Plausible ranges per 100 g as eaten. Pickles, papad and chutneys are salty by design; drinks can be very light.
   const r = { ...RANGE, ...(GROUP_RANGE[d.group] ?? {}), ...(DISH_RANGE[d.id] ?? {}) };
-  ok(`${tag}: kcal plausible`, p.kcal >= r.kcalMin && p.kcal <= 600, String(p.kcal));
-  ok(`${tag}: protein plausible`, p.protein_g >= 0 && p.protein_g <= 30, String(p.protein_g));
+  ok(`${tag}: kcal plausible`, p.kcal >= r.kcalMin && p.kcal <= (r.kcalMax ?? 600), String(p.kcal));
+  ok(`${tag}: protein plausible`, p.protein_g >= 0 && p.protein_g <= (r.proteinMax ?? 30), String(p.protein_g));
   ok(`${tag}: fat plausible`, p.fat_g >= 0 && p.fat_g <= r.fatMax, String(p.fat_g));
   ok(`${tag}: carbs plausible`, p.carbs_g >= 0 && p.carbs_g <= r.carbsMax, String(p.carbs_g));
   ok(`${tag}: sodium plausible`, p.sodium_mg === undefined || (p.sodium_mg >= 0 && p.sodium_mg <= r.sodiumMax), String(p.sodium_mg));

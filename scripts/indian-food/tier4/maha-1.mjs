@@ -74,8 +74,7 @@ export const DISHES = [
     name: 'Kanda poha',
     aliases: [
       'kande pohe', 'kanda pohe', 'kande poha', 'onion poha', 'maharashtrian poha', 'maharashtrian kanda poha',
-      'maharashtrian kande pohe', 'कांदे पोहे', 'कांदा पोहे', 'कांदा पोहा', 'प्याज पोहा', 'प्याज वाला पोहा',
-    ],
+      'maharashtrian kande pohe', 'कांदे पोहे', 'कांदा पोहे', 'कांदा पोहा', 'प्याज पोहा', 'प्याज वाला पोहा', 'pohe', 'avalakki', 'avalakki bath', 'aval upma'],
     group: 'Maharashtrian',
     processing: 'whole',
     refined_carbs: true, // poha is flattened white rice

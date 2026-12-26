@@ -34,7 +34,7 @@ export const DISHES = [
     a: ['https://cookilicious.com/chickoo-sapota-sapodilla-plum-banana-milkshake/', { coffee_instant: 5, milk: 488, sugar: 25.2, chikoo: 200 }], ...cold, serve: glass(),
     note: 'A cup of chopped chikoo counted as 200 g. The recipe’s cup of cream is counted as milk, and its coffee and cocoa are left out.',
   }),
-  pair('Dates shake', D, ['dates shake', 'khajur shake', 'dates milkshake', 'khajoor shake', 'khajur milkshake', 'dry fruit shake', 'dry fruit milkshake', 'खजूर शेक', 'ખજૂર શેક', 'ડ્રાય ફ્રુટ શેક'], {
+  pair('Dates shake', D, ['dates shake', 'khajur shake', 'dates milkshake', 'khajoor shake', 'khajur milkshake', 'खजूर शेक', 'ખજૂર શેક', 'ડ્રાય ફ્રુટ શેક'], {
     main: 'milk', a: ['https://www.whiskaffair.com/dates-milkshake-recipe/', { milk: 366, dates: 73.5, banana: 136, honey: 7 }], b: ['https://www.jeyashriskitchen.com/mango-dry-fruit-milkshake/', { almonds: 16, dates: 60, milk: 366 }], ...cold, serve: glass(),
     note: 'The second recipe’s mango is left out.',
   }),

@@ -25,8 +25,7 @@ export const DISHES = [
     name: 'Kheer',
     aliases: [
       'chawal ki kheer', 'chawal ki khir', 'chaval ki kheer', 'chawal kheer', 'doodh chawal ki kheer', 'चावल की खीर',
-      'चावल खीर', 'दूध चावल की खीर', 'rice kheer', 'rice ki kheer', 'basmati kheer', 'rice pudding', 'indian rice pudding',
-    ],
+      'चावल खीर', 'दूध चावल की खीर', 'rice kheer', 'rice ki kheer', 'basmati kheer', 'rice pudding', 'indian rice pudding', 'payesh', 'payasam rice'],
     group: 'Sweets',
     processing: 'processed',
     refined_carbs: true, // added sugar and white rice are about 70% of the carbohydrate; the rest is milk sugar
@@ -73,8 +72,7 @@ export const DISHES = [
     aliases: [
       'seviyan kheer', 'sewaiyan ki kheer', 'seviyan ki kheer', 'sevaiyan kheer', 'sewai kheer', 'sevai kheer',
       'sevai ki kheer', 'sewai ki kheer', 'semiya kheer', 'सेवइयां की खीर', 'सेवई की खीर', 'सेवइयों की खीर', 'सेवइयाँ खीर',
-      'vermicelli kheer', 'vermicelli milk pudding',
-    ],
+      'vermicelli kheer', 'vermicelli milk pudding', 'seviyan', 'sevaiyan', 'shevaya kheer'],
     group: 'Sweets',
     processing: 'processed',
     refined_carbs: true, // added sugar and the white-flour vermicelli are about 80% of the carbohydrate

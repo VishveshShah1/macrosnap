@@ -14,7 +14,7 @@ export const DISHES = [
     serve: [['serving', 1 / 4, '1 serving'], ['katori', { g: 180 }, '1 katori (200 ml)', 'Assumed']],
     note: 'Oil: about 24 g in the gravy plus 41 g taken up by the fried koftas (about 15% of their weight, assumed).',
   }),
-  pair('Bedmi poori', 'Breads', ['bedmi puri', 'bedmi', 'bedmi poori', 'dal ki poori', 'urad dal puri', 'dal puri', 'dal poori', 'बेड़मी पूरी', 'दाल पूरी'], {
+  pair('Bedmi poori', 'Breads', ['bedmi puri', 'bedmi', 'bedmi poori', 'dal ki poori', 'urad dal puri', 'dal puri', 'dal poori', 'बेड़मी पूरी', 'दाल पूरी', 'bedai'], {
     main: 'atta',
     a: ['https://sinfullyspicy.com/delhi-bedmi-poori/', { urad_raw: 155.25, atta: 300, ginger: 9, green_chilli: 8, fennel_seed: 3, cumin: 4.15, chilli_powder: 0.9, salt: 9, oil_in_dough_sunflower: 34, water: 260 }], b: ['https://www.vegrecipesofindia.com/bedmi-puri-recipe/', { atta: 240, semolina: 41.75, oil_in_dough_sunflower: 13.6, salt: 6, urad_raw: 100, water: 230, coriander_powder: 5, cumin: 2.1, fennel_seed: 5.8, cloves: 0.15, cinnamon: 1, cardamom: 0.2, ginger: 2, green_chilli: 1.55, chilli_powder: 1.8 }],
     fat: friedRange(11.6, 15, 19.6), moisture: 27.8, how: 'Puri’s 27.8% water (Murthy et al. 2015).',
@@ -29,7 +29,7 @@ export const DISHES = [
     note: 'Oil: 14% of the fried vada’s weight, between USDA’s vada (9.7%) and a packaged one (21.6%).',
     src: [off('0011433161947', 'Deep Dahi Vada (vada only)', '21.6 g fat'), { cite: 'USDA FNDDS, vada: 9.7 g fat per 100 g' }],
   }),
-  pair('Malpua', 'Sweets', ['malpua', 'malpuva', 'malpoa', 'mal pua', 'pua', 'amalu', 'मालपुआ', 'માલપુઆ', 'মালপোয়া'], {
+  pair('Malpua', 'Sweets', ['malpua', 'malpuva', 'malpoa', 'mal pua', 'pua', 'amalu', 'मालपुआ', 'માલપુઆ', 'মালপোয়া', 'malpua bihari'], {
     main: ['maida', 'atta'],
     a: ['https://www.spiceupthecurry.com/malpua-recipe/', { maida: 125, fennel_seed: 1, cardamom: 0.5, yogurt: 30.63, water: 195, baking_powder: 1.15, sugar: 90 }], b: ['https://ministryofcurry.com/malpua/', { jaggery: 80, atta: 120, fennel_seed: 2, cardamom: 1, pistachios: 8, water: 285 }],
     fat: friedRange(11.6, 15, 19.6, 'ghee'), moisture: 30, how: 'Assumed 30% water: a soft fried pancake dipped in thin syrup.',

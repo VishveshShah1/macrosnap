@@ -32,8 +32,7 @@ export const DISHES = [
     name: 'Arhar dal',
     aliases: [
       'arhar ki dal', 'arhar daal', 'arhar dal tadka', 'toor dal tadka', 'tuvar dal tadka', 'tur dal tadka', 'dal tadka',
-      'अरहर दाल', 'अरहर की दाल', 'दाल तड़का', 'homestyle toor dal',
-    ],
+      'अरहर दाल', 'अरहर की दाल', 'दाल तड़का', 'homestyle toor dal', 'toor dal', 'tur dal'],
     group: 'Dal, kadhi and pulses',
     processing: 'whole',
     refined_carbs: false,
@@ -122,8 +121,7 @@ export const DISHES = [
     name: 'Masoor dal',
     aliases: [
       'masoor ki dal', 'masoor daal', 'masur dal', 'masur ki dal', 'dhuli masoor dal', 'lal masoor dal', 'masoor dal tadka',
-      'मसूर दाल', 'मसूर की दाल', 'लाल मसूर दाल', 'red masoor dal', 'red lentil dal', 'red lentil curry',
-    ],
+      'मसूर दाल', 'मसूर की दाल', 'लाल मसूर दाल', 'red masoor dal', 'red lentil dal', 'red lentil curry', 'musur dal'],
     group: 'Dal, kadhi and pulses',
     processing: 'whole',
     refined_carbs: false,
@@ -376,8 +374,7 @@ export const DISHES = [
     aliases: [
       'ghughni', 'ghugani', 'ghugni matar', 'matar ghugni', 'safed matar ghugni', 'safed matar ki ghugni', 'bihari ghugni',
       'bengali ghugni', 'घुघनी', 'घुगनी', 'घुग्नी', 'मटर घुघनी', 'ঘুগনি', 'dried pea curry', 'dried white peas curry',
-      'yellow peas curry',
-    ],
+      'yellow peas curry', 'ghugni bihari', 'ghugni chaat'],
     group: 'Dal, kadhi and pulses',
     processing: 'whole',
     refined_carbs: false,

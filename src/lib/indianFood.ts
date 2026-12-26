@@ -153,11 +153,12 @@ function readPart(raw: string): MealPart[] | undefined {
 
 // "3 roti sabzi" and "2 dal roti" count the roti, not three plates; "2 plates of roti sabzi" and "1 idli sambar" are plates. Pav
 // isn't here: "2 pav bhaji" is how two plates are ordered, and "pav bhaji with 3 pav" says the other.
-const COUNTED = new Set(['rotli', 'puri', 'luchi', 'appam', 'idli', 'medu-vada', 'plain-dosa', 'samosa', 'litti', 'baati', 'khasta-kachori', 'bedmi-poori', 'malabar-parotta']);
+const COUNTED = new Set(['rotli', 'puri', 'luchi', 'appam', 'idli', 'medu-vada', 'plain-dosa', 'samosa', 'litti', 'baati', 'bafla', 'khasta-kachori', 'bedmi-poori', 'malabar-parotta', 'neer-dosa', 'aloo-paratha']);
 function countedBread(plate: Recipe, count: string, name: string, level: OilLevel): MealPart[] | undefined {
   if (plate.servings[0].unit !== 'plate') return; // "3 butter naan" are three of them
   const words = name.split(/\s+/);
-  const bread = [words[0], words[words.length - 1]].map(w => /^va+da[is]?$/i.test(w) ? recipeById.get('medu-vada') : recipeNamed(w))
+  const ends = [1, 2].flatMap(k => [words.slice(0, k), words.slice(-k)]).map(w => w.join(' ')); // "neer dosa" is two words
+  const bread = ends.map(w => /^va+da[is]?$/i.test(w) ? recipeById.get('medu-vada') : recipeNamed(w))
     .find(d => d && COUNTED.has(d.id));
   const n = numbers[count.toLowerCase()] ?? Number(count);
   if (!bread || !(n >= 2) || !platesById.get(plate.id)!.some(([id]) => id === bread.id)) return;

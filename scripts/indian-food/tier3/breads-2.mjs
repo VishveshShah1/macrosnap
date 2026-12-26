@@ -82,8 +82,7 @@ export const DISHES = [
     aliases: [
       'laccha paratha', 'lacha paratha', 'lachha parantha', 'laccha parantha', 'lachha parotha', 'lachedar paratha',
       'lachhedar paratha', 'lachchedar paratha', 'punjabi lachha paratha', 'whole wheat lachha paratha', 'ਲੱਛਾ ਪਰੌਂਠਾ',
-      'ਲੱਛੇਦਾਰ ਪਰੌਂਠਾ', 'लच्छा पराठा', 'लच्छेदार पराठा', 'multi-layered paratha', 'pleated paratha',
-    ],
+      'ਲੱਛੇਦਾਰ ਪਰੌਂਠਾ', 'लच्छा पराठा', 'लच्छेदार पराठा', 'multi-layered paratha', 'pleated paratha', 'tandoori paratha', 'pudina paratha'],
     group: 'Breads',
     processing: 'processed',
     refined_carbs: false,

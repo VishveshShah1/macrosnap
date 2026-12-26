@@ -27,8 +27,7 @@ export const DISHES = [
     name: 'Batata poha',
     aliases: [
       'bateta poha', 'bataka poha', 'batata pauva', 'bateta pauva', 'bataka pauva', 'aloo poha', 'alu poha', 'potato poha',
-      'kanda batata poha', 'gujarati poha', 'બટાકા પૌંઆ', 'બટેટા પૌંઆ', 'आलू पोहा', 'बटाटा पोहा',
-    ],
+      'kanda batata poha', 'gujarati poha', 'બટાકા પૌંઆ', 'બટેટા પૌંઆ', 'आलू पोहा', 'बटाटा पोहा', 'poha', 'batata pohe'],
     group: 'Breakfast and street snacks',
     processing: 'whole',
     refined_carbs: true, // poha is flattened white rice
@@ -139,8 +138,7 @@ export const DISHES = [
     aliases: [
       'besan na pudla', 'besan pudlo', 'besan puda', 'besan chilla', 'besan cheela', 'besan ka chilla', 'besan ka cheela',
       'gram flour pancake', 'chickpea flour pancake', 'besan pancake', 'બેસન પુડલા', 'ચણાના લોટના પુડલા', 'बेसन चीला',
-      'बेसन का चीला', 'बेसन चिल्ला',
-    ],
+      'बेसन का चीला', 'बेसन चिल्ला', 'pudla', 'chilla', 'cheela', 'pudlo'],
     group: 'Breakfast and street snacks',
     processing: 'whole',
     refined_carbs: false,
@@ -186,8 +184,7 @@ export const DISHES = [
     name: 'Dabeli',
     aliases: [
       'kutchi dabeli', 'kachchhi dabeli', 'kacchi dabeli', 'kachchi dabeli', 'dabeli pav', 'dabeli bun', 'dabeli burger',
-      'દાબેલી', 'કચ્છી દાબેલી', 'दाबेली', 'कच्छी दाबेली',
-    ],
+      'દાબેલી', 'કચ્છી દાબેલી', 'दाबेली', 'कच्छी दाबेली', 'kaccha dabeli', 'kachi dabeli'],
     group: 'Breakfast and street snacks',
     processing: 'processed', // bought pav and sev
     refined_carbs: true, // the pav is maida; sugar and sweet chutneys

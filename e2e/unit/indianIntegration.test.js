@@ -8,7 +8,7 @@ const { scaleItem } = require('../../src/lib/nutrition');
 const { recognitionSample } = require('../../src/lib/recognition');
 const { resolveWithIndex } = require('../../src/lib/microMatch');
 
-assert.deepEqual(FOOD_SOURCES.slice(-4).map(s => s.items.length), [220, 109, 92, 397]);
+assert.deepEqual(FOOD_SOURCES.slice(-4).map(s => s.items.length), [250, 174, 110, 844]);
 for (const d of recipes) {
   for (const n of [d.name, ...d.aliases]) assert.equal(recipeNamed(n)?.id, d.id, n);
   const item = recipeFood(d, 100);
@@ -68,6 +68,13 @@ assert.equal(plate('pav bhaji without rice'), undefined);
 assert.deepEqual(plate('3 roti sabzi'), [['rotli',77.4],['mix-vegetable-shaak',154]]);
 assert.deepEqual(plate('6 puri shaak').map(([id,g])=>[id,Math.round(g)]), [['puri',124],['bateta-nu-rasawalu-shaak',205]]);
 assert.deepEqual(plate('2 idli sambar'), plate('idli sambar'));
+assert.deepEqual(plate('3 idli with chutney'), plate('idli chutney'));
+// The bread's own name can be two words: these were three and two whole plates (2026-12-26).
+assert.deepEqual(plate('3 neer dosa with chicken curry'), [['neer-dosa',73.2],['kori-gassi',200]]);
+assert.deepEqual(plate('2 aloo paratha dahi')[0], ['aloo-paratha',164.2]);
+assert.equal(plate('2 dal bafla')[0][0], 'bafla');
+assert.deepEqual(plate('2 litti chicken')[0], ['litti',181.2]);
+assert.equal(plate('2 plates of neer dosa with chicken curry')[1][1], 400);
 assert.deepEqual(plate('2 plates of idli sambar')[0], ['idli',134.4]);
 assert.deepEqual(plate('4 roti and sabzi'), [['rotli',103.2],['mix-vegetable-shaak',154]]);
 assert.deepEqual(plate('2 dal roti').map(([id,g])=>[id,g]), [['rotli',51.6],['arhar-dal',205]]);

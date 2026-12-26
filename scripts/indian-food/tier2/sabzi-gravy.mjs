@@ -125,8 +125,7 @@ export const DISHES = [
     name: 'Dum aloo',
     aliases: [
       'dum aloo banarasi', 'banarasi dum aloo', 'banarsi dum aloo', 'benarasi dum aloo', 'dum aloo up style', 'dum alu',
-      'dum aalu', 'dam aloo', 'दम आलू', 'बनारसी दम आलू', 'दम आलू बनारसी', 'dum aloo curry', 'baby potato dum aloo',
-    ],
+      'dum aalu', 'dam aloo', 'दम आलू', 'बनारसी दम आलू', 'दम आलू बनारसी', 'dum aloo curry', 'baby potato dum aloo', 'aloor dom', 'alur dum'],
     group: 'Sabzi with gravy',
     processing: 'whole',
     refined_carbs: false,
@@ -218,8 +217,7 @@ export const DISHES = [
     aliases: [
       'gatte ki sabji', 'gatte ki subzi', 'gatte ka saag', 'gatte curry', 'gatta curry', 'rajasthani gatte ki sabzi',
       'rajasthani gatta curry', 'besan ke gatte', 'besan gatte ki sabzi', 'गट्टे की सब्जी', 'गट्टे का साग',
-      'राजस्थानी गट्टे की सब्जी', 'बेसन के गट्टे', 'besan dumplings in yogurt gravy',
-    ],
+      'राजस्थानी गट्टे की सब्जी', 'बेसन के गट्टे', 'besan dumplings in yogurt gravy', 'gatte'],
     group: 'Sabzi with gravy',
     processing: 'processed', // the gatte are a cooked besan dough, as tier 1's dhokli
     refined_carbs: false,
@@ -310,8 +308,7 @@ export const DISHES = [
       'soya chunks curry', 'soya chunk sabzi', 'soya chunks ki sabzi', 'soya chunks ki sabji', 'soya badi curry',
       'soya badi ki sabzi', 'soyabean badi ki sabzi', 'nutrela curry', 'nutrela ki sabzi', 'सोया चंक्स करी',
       'सोया बड़ी की सब्जी', 'सोयाबीन बड़ी की सब्जी', 'न्यूट्रेला की सब्जी', 'soya bean chunks curry', 'meal maker curry',
-      'soya nuggets curry', 'soy chunks curry',
-    ],
+      'soya nuggets curry', 'soy chunks curry', 'soya chunks'],
     group: 'Sabzi with gravy',
     processing: 'processed', // soya chunks are extruded defatted soy flour, a factory product
     refined_carbs: false,

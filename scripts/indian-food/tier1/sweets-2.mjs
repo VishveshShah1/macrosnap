@@ -217,8 +217,7 @@ export const DISHES = [
     name: 'Aamras',
     aliases: [
       'aam ras', 'amras', 'aamaras', 'keri no ras', 'keri nu ras', 'kerino ras', 'keri ras', 'mango ras',
-      'gujarati aamras', 'કેરીનો રસ', 'આમરસ', 'आमरस', 'आम रस',
-    ],
+      'gujarati aamras', 'કેરીનો રસ', 'આમરસ', 'आमरस', 'आम रस', 'kesar ras'],
     group: 'Sweets',
     processing: 'whole',
     refined_carbs: false, // almost all the sugar is the mango's own
@@ -252,8 +251,7 @@ export const DISHES = [
     aliases: [
       'peda', 'pedha', 'pende', 'pendo', 'mawa peda', 'mawa penda', 'mawa na penda', 'kesar peda', 'kesar penda',
       'kesar mawa peda', 'doodh peda', 'milk peda', 'rajkot na penda', 'rajkot peda', 'પેંડા', 'પેંડો', 'કેસર પેંડા',
-      'માવા પેંડા', 'पेड़ा', 'पेडा', 'मावा पेड़ा', 'केसर पेड़ा',
-    ],
+      'માવા પેંડા', 'पेड़ा', 'पेडा', 'मावा पेड़ा', 'केसर पेड़ा', 'rajkot penda'],
     group: 'Sweets',
     processing: 'processed',
     refined_carbs: true, // the added sugar carries more carbohydrate than the milk's lactose

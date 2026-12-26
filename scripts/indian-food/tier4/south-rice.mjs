@@ -146,8 +146,7 @@ export const DISHES = [
     aliases: [
       'thakkali sadam', 'thakkali saadam', 'thakali rice', 'thakkali rice', 'தக்காளி சாதம்', 'tomato annam',
       'tamatar chawal', 'tamatar rice', 'टमाटर चावल', 'टोमैटो राइस', 'tomato pulao', 'tomato pulav',
-      'south indian tomato rice',
-    ],
+      'south indian tomato rice', 'tomato bath', 'tomato bhath'],
     group: 'South Indian rice',
     processing: 'whole',
     refined_carbs: true,
@@ -253,8 +252,7 @@ export const DISHES = [
     aliases: [
       'vangi bhath', 'vangibath', 'vangi baath', 'vaangi bath', 'vaangi baath', 'ವಾಂಗಿ ಬಾತ್', 'ವಾಂಗೀಬಾತ್',
       'kathirikai sadam', 'kathirikkai sadam', 'கத்திரிக்காய் சாதம்', 'vankaya annam', 'baingan chawal', 'baingan rice',
-      'बैंगन चावल', 'वांगी बाथ', 'brinjal rice', 'eggplant rice', 'brinjal bath',
-    ],
+      'बैंगन चावल', 'वांगी बाथ', 'brinjal rice', 'eggplant rice', 'brinjal bath', 'vangi bhaat'],
     group: 'South Indian rice',
     processing: 'whole',
     refined_carbs: true,
@@ -315,8 +313,7 @@ export const DISHES = [
     aliases: [
       'thayir sadam', 'thayir saadam', 'thayir sadham', 'thayir satham', 'தயிர் சாதம்', 'mosaru anna', 'mosaranna',
       'ಮೊಸರನ್ನ', 'ಮೊಸರು ಅನ್ನ', 'daddojanam', 'perugu annam', 'దద్దోజనం', 'perugannam', 'thairu sadam', 'dahi chawal',
-      'dahi bhaat', 'dahi bhat', 'दही चावल', 'दही भात', 'yogurt rice', 'curd rice south indian', 'temple curd rice',
-    ],
+      'dahi bhaat', 'dahi bhat', 'दही चावल', 'दही भात', 'yogurt rice', 'curd rice south indian', 'temple curd rice', 'dahi rice'],
     group: 'South Indian rice',
     processing: 'whole',
     refined_carbs: true,

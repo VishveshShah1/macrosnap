@@ -137,8 +137,7 @@ export const DISHES = [
     aliases: [
       'xacuti de galinha', 'galinha xacuti', 'kombdi xacuti', 'chicken shagoti', 'chicken sagoti', 'chicken shakuti',
       'goan chicken xacuti', 'chicken xacuti curry', 'xacuti chicken', 'chicken xacuti masala',
-      'chicken chacuti', 'chicken xacutti',
-    ],
+      'chicken chacuti', 'chicken xacutti', 'xacuti'],
     group: 'Curries from across India',
     processing: 'whole',
     refined_carbs: false,
@@ -305,8 +304,7 @@ export const DISHES = [
     name: 'Dhansak',
     aliases: [
       'chicken dhansak', 'parsi dhansak', 'parsi chicken dhansak', 'dhansaak', 'dhaansak', 'dhan saak', 'dhansak dal',
-      'धानसाक', 'धनसाक', 'चिकन धानसाक', 'chicken dhansak curry', 'chicken dhansaak', 'dhanshak',
-    ],
+      'धानसाक', 'धनसाक', 'चिकन धानसाक', 'chicken dhansak curry', 'chicken dhansaak', 'dhanshak', 'mutton dhansak'],
     group: 'Curries from across India',
     processing: 'whole',
     refined_carbs: false,

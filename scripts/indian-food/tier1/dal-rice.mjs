@@ -16,8 +16,7 @@ export const DISHES = [
     name: 'Mag ni dal',
     aliases: [
       'mag ni daal', 'mug ni dal', 'mung ni dal', 'moong ni dal', 'gujarati moong dal', 'thin moong dal',
-      'yellow moong dal tadka', 'moong dal tadka', 'મગની દાળ', 'મગ ની દાળ', 'मूंग दाल तड़का',
-    ],
+      'yellow moong dal tadka', 'moong dal tadka', 'મગની દાળ', 'મગ ની દાળ', 'मूंग दाल तड़का', 'moong dal', 'mug dal'],
     group: 'Dal and kadhi',
     processing: 'whole',
     refined_carbs: false,
@@ -251,8 +250,7 @@ export const DISHES = [
     name: 'Vegetable pulav',
     aliases: [
       'veg pulav', 'veg pulao', 'vegetable pulao', 'vegetable pulau', 'vegetable pilau', 'vegetable pilaf',
-      'mixed vegetable pulao', 'veg pulaav', 'શાકભાજી પુલાવ', 'વેજ પુલાવ', 'वेज पुलाव', 'सब्जी पुलाव',
-    ],
+      'mixed vegetable pulao', 'veg pulaav', 'શાકભાજી પુલાવ', 'વેજ પુલાવ', 'वेज पुलाव', 'सब्जी पुलाव', 'pulao', 'pulav'],
     group: 'Rice and khichdi',
     processing: 'whole',
     refined_carbs: true,

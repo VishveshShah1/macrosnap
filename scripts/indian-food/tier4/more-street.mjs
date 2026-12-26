@@ -34,7 +34,7 @@ export const DISHES = [
     fat: { type: 'butter' }, loss: 20, how: 'The onion-tomato masala cooks down before the pav goes in: about 20% lost (assumed).',
     refined: true, serve: [['masala pav', 1 / 4, '1 masala pav'], ['plate', 1 / 2, '1 plate (2 pav)']],
   }),
-  pair('Egg roll', G, ['egg roll', 'kolkata egg roll', 'anda roll', 'egg kathi roll', 'egg frankie', 'egg paratha roll', 'calcutta egg roll', 'एग रोल', 'এগ রোল'], {
+  pair('Egg roll', G, ['egg roll', 'kolkata egg roll', 'anda roll', 'egg kathi roll', 'egg frankie', 'egg paratha roll', 'calcutta egg roll', 'एग रोल', 'এগ রোল', 'egg chicken roll'], {
     main: 'maida',
     a: ['https://sinfullyspicy.com/kolkata-egg-roll/', { maida: 250, oil_in_dough_sunflower: 40.8, sugar: 2, salt: 4.5, egg: 300, cucumber: 140, onion: 110, green_chilli: 6, tomato_ketchup: 51, red_chilli_sauce: 34, black_pepper: 1, water: 130, fat: 40 }],
     b: ['https://nishkitchen.com/kolkata-egg-roll/', { maida: 266, sugar: 2, butter_unsalted: 100, water: 200, egg: 200, onion: 160, tomato_ketchup: 60, cucumber: 60, lemon_juice: 40, salt: null, fat: null }],
@@ -56,13 +56,13 @@ export const DISHES = [
     refined: true, serve: [['roll', 1 / 6, '1 roll']],
     note: 'Fat taken from samosa, the nearest fried potato parcel measured.', src: [GUPTA],
   }),
-  pair('Veg cutlet', G, ['vegetable cutlet', 'veg cutlets', 'veg tikki', 'mixed veg cutlet', 'railway cutlet', 'aloo cutlet', 'potato cutlet', 'वेज कटलेट', 'વેજ કટલેટ'], {
+  pair('Veg cutlet', G, ['vegetable cutlet', 'veg cutlets', 'veg tikki', 'mixed veg cutlet', 'railway cutlet', 'aloo cutlet', 'potato cutlet', 'वेज कटलेट', 'વેજ કટલેટ', 'cutlet'], {
     main: 'potato',
     a: ['https://www.spiceupthecurry.com/veg-cutlet-recipe/', { potato: 250, green_beans: 50, carrot: 50, black_pepper: 1, peas: 100, sesame: 3, onion: 40, ginger: 2, green_chilli: 25, bread_crumbs_dry: 81, coriander_leaves: 4, chilli_powder: 0.9, coriander_powder: 0.9, lemon_juice: 10, maida: 23.4, water: 75, bell_pepper: 49, salt: null }], b: ['https://www.cookwithmanali.com/veg-cutlet/', { potato: 400, carrot: 12, peas: 72.5, green_beans: 75, ginger: 2, green_chilli: 4, black_pepper: 0.57, cumin: 1.05, salt: 3, bread_crumbs_dry: 135, cornstarch: 32, maida: 31.25, water: 120 }],
     fat: PATTY, moisture: 50, how: 'Assumed 50% water: crumbed potato patties, as aloo tikki.',
     serve: [['cutlet', 1 / 12, '1 cutlet']], note: PATTY_NOTE, src: [CUTLET, GUPTA],
   }),
-  pair('Hara bhara kabab', G, ['hara bhara kebab', 'hara bhara tikki', 'veg kabab', 'veg seekh kabab', 'palak kabab', 'spinach kebab', 'हरा भरा कबाब', 'હરા ભરા કબાબ'], {
+  pair('Hara bhara kabab', G, ['hara bhara kebab', 'hara bhara tikki', 'veg kabab', 'veg seekh kabab', 'palak kabab', 'spinach kebab', 'हरा भरा कबाब', 'હરા ભરા કબાબ', 'veg seekh kebab'], {
     main: 'potato',
     a: ['https://mayuris-jikoni.com/2015/01/16/hara-bhara-kebabs-tikki/', { spinach: 100, peas: 145, potato: 210, coriander_leaves: 8, mint: 1.2, ginger: 2, garlic: 2.8, green_chilli: 3.1, salt: 6.75, besan: 20.3, cashews: 19.2 }], b: ['https://www.whiskaffair.com/hara-bhara-kabab/', { sugar: 8.4, spinach: 30, peas: 72.5, coriander_leaves: 4, green_chilli: 6.2, ginger: 2, potato: 150, besan: 11.6, cornstarch: 16, bread_crumbs_dry: 27, salt: 6, cashews: 10.4 }],
     fat: friedRange(5.9, 10, 18), moisture: 56, how: 'Assumed 56% water: a shallow-fried spinach and potato patty.',
@@ -129,7 +129,7 @@ export const DISHES = [
     serve: [['papad', 1 / 4, '1 masala papad']],
     note: 'Papad counted at 10.5 g each with 2.5 g of frying oil. Roasted papad: use the light figure.',
   }),
-  pair('Aloo tikki chaat', G, ['aloo tikki chat', 'tikki chaat', 'tikki chole', 'aloo tikki chole', 'dahi aloo tikki', 'आलू टिक्की चाट', 'આલુ ટિક્કી ચાટ'], {
+  pair('Aloo tikki chaat', G, ['aloo tikki chat', 'tikki chaat', 'dahi aloo tikki', 'आलू टिक्की चाट', 'આલુ ટિક્કી ચાટ'], {
     main: 'potato',
     a: ['https://www.whiskaffair.com/aloo-tikki-chaat/', { potato: 500, cornstarch: 24, green_chilli: 4, cumin: 2, salt: 6, yogurt: 245, sugar: 4, tamarind: 15, coriander_leaves: 15, mint: 5, onion: 80, pomegranate_seeds: 58, sev: 28, water: 60 }],
     b: ['https://www.jcookingodyssey.com/aloo-tikki-chaat/', { potato: 1000, yogurt: 245, sugar: 50, chilli_powder: 5.3, tamarind: 60, sev: 27.5, pomegranate_seeds: 87, coriander_leaves: 4 }],
@@ -137,7 +137,7 @@ export const DISHES = [
     serve: [['plate', 1 / 4, '1 plate (2 tikki)']],
     note: 'Oil: 13% of the tikkis’ weight, as a shallow-fried home tikki (assumed); a street vendor’s holds about twice that.', src: [GUPTA],
   }),
-  pair('Mirchi vada', G, ['mirchi vada', 'mirchi bada', 'mirchi wada', 'jodhpuri mirchi vada', 'mirch vada', 'stuffed mirchi bajji', 'मिर्ची वड़ा', 'મિર્ચી વડા'], {
+  pair('Mirchi vada', G, ['mirchi vada', 'mirchi bada', 'mirchi wada', 'jodhpuri mirchi vada', 'mirch vada', 'मिर्ची वड़ा', 'મિર્ચી વડા'], {
     main: 'potato',
     a: ['https://hebbarskitchen.com/mirchi-bada-recipe-mirchi-vada/', { potato: 250, coriander_powder: 1.8, fennel_seed: 1, ginger: 1, red_chilli_dried: 0.97, coriander_leaves: 2, salt: 6, besan: 92, rice_flour: 19.8, turmeric: 0.75, baking_soda: 1.15, water: 120 }], b: ['https://www.ruchiskitchen.com/mirchi-bada-recipe/', { potato: 375, turmeric: 3, chilli_powder: 3.6, mint: 1.56, mustard_seed: 4, fennel_seed: 2, oil_in_dough_sunflower: 20.4, besan: 138, water: 150, salt: null }],
     add: { green_chilli: 200 },
@@ -158,7 +158,7 @@ export const DISHES = [
     refined: true, serve: [['samosa', 1 / 19, '1 small samosa']],
     note: 'Wrappers are bought: 8 g of flour each assumed for the first recipe, 10 g for the second. The mince itself brings about 9% fat. Fat taken from the street samosa’s lower end.', src: [GUPTA, usda('2663525', 'Chicken Tikka Mini Samosas', '17 g fat, 339 kcal')],
   }),
-  pair('Masala Maggi', G, ['maggi', 'masala maggi', 'veg maggi', 'vegetable maggi', 'maggie', 'maggi noodles', 'maggi masala noodles', 'मैगी', 'મેગી'], {
+  pair('Masala Maggi', G, ['maggi', 'masala maggi', 'veg maggi', 'vegetable maggi', 'maggie', 'maggi noodles', 'maggi masala noodles', 'मैगी', 'મેગી', 'wai wai'], {
     main: 'noodles_instant', a: ['https://vegecravings.com/vegetable-masala-maggi-recipe/', { onion: 70, carrot: 42.67, chilli_powder: 1.5, peas: 48.33, tomato: 150, green_chilli: 4, turmeric: 1.5, salt: 1.5, fat: 6.8, bell_pepper: 48, noodles_instant: 140 }], b: ['https://www.subbuskitchen.com/street-style-maggi-noodles-spicy/', { onion: 110, green_chilli: 8, tomato: 50, bell_pepper: 59.5, cabbage: 40, peas: 18, coriander_powder: 1.8, cumin: 0.53, fat: 13.6, noodles_instant: 140, salt: null }],
     fat: { type: 'sunflower_oil', g: 7 }, water: 420, loss: 20, how: 'Noodles boiled until most of the water is taken up (assumed 20% boils off).',
     refined: true, serve: [['pack', 1 / 2, '1 pack (70 g dry) with vegetables']],
@@ -171,7 +171,7 @@ export const DISHES = [
     refined: true, serve: [['burger', 1 / 4, '1 large home burger'], ['small burger', { g: 150 }, '1 fast-food size burger', 'Assumed']],
     note: 'Burger buns counted at 60 g (the parser’s 42 g is a pav). Oil: 13% of the patties’ weight, as the cutlet.',
   }),
-  pair('Corn cheese balls', G, ['cheese corn balls', 'corn balls', 'cheesy corn balls', 'potato cheese balls', 'चीज़ बॉल्स', 'ચીઝ બોલ'], {
+  pair('Corn cheese balls', G, ['cheese corn balls', 'corn balls', 'cheesy corn balls', 'potato cheese balls', 'चीज़ बॉल्स', 'ચીઝ બોલ', 'cheese balls'], {
     main: 'potato',
     a: ['https://hebbarskitchen.com/corn-cheese-balls-recipe/', { corn: 145, potato: 375, onion: 55, bell_pepper: 59.5, ginger: 2.5, garlic: 2.5, coriander_leaves: 2, chilli_powder: 1.8, black_pepper: 1.15, cumin: 1.05, cheese_processed: 88, bread_crumbs_dry: 121.6, salt: 6, cornstarch: 16, maida: 15.6, water: 120 }], b: ['https://www.cookingcarnival.com/cheese-corn-balls/', { potato: 375, cheese_processed: 250, corn: 145, green_chilli: 9.4, coriander_leaves: 4, black_pepper: 1, chilli_powder: 1.8, salt: 6, bread_crumbs_dry: 148.6, cornstarch: 64, maida: 62.5, bell_pepper: 109 }],
     fat: friedRange(14, 19, 27.41), moisture: 44, how: 'Assumed 44% water: crumbed potato and cheese, fried.',

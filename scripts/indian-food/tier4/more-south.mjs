@@ -117,13 +117,13 @@ export const DISHES = [
     fat: { type: 'ghee' }, moisture: 38, how: 'Assumed 38% water, as rotlo.', whole: true,
     serve: [['roti', 1 / 4, '1 roti']], note: 'Ghee: ½ tsp a roti assumed. USDA has no ragi, so plain millet flour stands in: real ragi has far more calcium.',
   }),
-  pair('Akki roti', 'Breads', ['akki roti', 'akki rotti', 'rice flour roti', 'chawal ki roti', 'chokha no rotlo', 'chokha na rotla', 'rice roti', 'tandlachi bhakri', 'ಅಕ್ಕಿ ರೊಟ್ಟಿ', 'ચોખા નો રોટલો'], {
+  pair('Akki roti', 'Breads', ['akki roti', 'akki rotti', 'chokha na rotla', 'ಅಕ್ಕಿ ರೊಟ್ಟಿ', 'ચોખા નો રોટલો'], {
     main: 'rice_flour',
     a: ['https://www.subbuskitchen.com/akki-roti-recipe-rice-flour-roti-recipe/', { rice_flour: 158, cumin: 2.1, green_chilli: 8, coconut_fresh: 10, ginger: 2, carrot: 27.5, onion: 110, coriander_leaves: 4, salt: null, fat: 18, water: 190 }], b: ['https://www.vegrecipesofindia.com/akki-roti-recipe/', { onion: 80, carrot: 120, coriander_leaves: 10, rice_flour: 225, ginger: 3, green_chilli: 10, cumin: 2.1, coconut_fresh: 26.66, water: 160.01, salt: null, fat: 18 }],
     fat: { type: 'sunflower_oil' }, moisture: 42, how: 'Assumed 42% water: a thick rice roti with vegetables.', refined: true,
     serve: [['roti', 1 / 4, '1 roti']], note: 'Oil "as required" in both: 1 tsp a roti assumed.',
   }),
-  plate('Podi idli', T, ['podi idli', 'mini podi idli', 'ghee podi idli', 'gunpowder idli', 'பொடி இட்லி'], {
+  plate('Podi idli', T, ['podi idli', 'mini podi idli', 'ghee podi idli', 'gunpowder idli', 'பொடி இட்லி', 'podi idly'], {
     parts: [['@idli', 340], ['@idli-podi', 21], ['mustard_seed', 1]], fat: { type: 'sesame_oil', g: 14, heavy_factor: 2 }, n: 3,
     note: 'Oil: 1 tsp a plate, between the recipe’s ½ tbsp for three and a restaurant’s ghee.',
     src: [home('https://www.vegrecipesofindia.com/podi-idli-recipe/'), LIB('idli and idli podi')],
