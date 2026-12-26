@@ -25,25 +25,25 @@ const TIERS = {
     dir: 'tier1',
     groups: [
       'Shaak, dry', 'Shaak with rasa', 'Kathol', 'Dal and kadhi', 'Breads', 'Rice and khichdi', 'Farsan, steamed',
-      'Farsan, fried', 'Nasto', 'Breakfast and street snacks', 'Farali', 'Sweets', 'Chutneys, pickles and sides', 'Drinks',
+      'Farsan, fried', 'Nasto', 'Breakfast and street snacks', 'Farali', 'Sweets', 'Chutneys, pickles and sides', 'Drinks', 'Plates',
     ],
   },
   north: {
     dir: 'tier2',
     groups: [
       'Sabzi, dry', 'Sabzi with gravy', 'Dal, kadhi and pulses', 'Breads', 'Rice', 'Breakfast, chaat and snacks',
-      'Sweets', 'Raita, chokha and chutneys', 'Drinks', 'Eggs, chicken and mutton',
+      'Sweets', 'Raita, chokha and chutneys', 'Drinks', 'Eggs, chicken and mutton', 'Plates',
     ],
   },
   punjabi: {
     dir: 'tier3',
-    groups: ['Paneer and sabzi', 'Dal, chole and rajma', 'Breads', 'Tandoor, chicken and fish', 'Sweets', 'Lassi, pickles and sides'],
+    groups: ['Paneer and sabzi', 'Dal, chole and rajma', 'Breads', 'Tandoor, chicken and fish', 'Sweets', 'Lassi, pickles and sides', 'Plates'],
   },
   more: {
     dir: 'tier4',
     groups: [
       'South Indian tiffin', 'South Indian rice', 'Sambar, rasam and sides', 'Breads', 'Maharashtrian', 'Bengali',
-      'Biryani and pulao', 'Curries from across India', 'Indo-Chinese', 'Street food and chaat', 'Mithai and sweets', 'Drinks',
+      'Biryani and pulao', 'Curries from across India', 'Indo-Chinese', 'Street food and chaat', 'Mithai and sweets', 'Drinks', 'Plates',
     ],
   },
 };
@@ -259,6 +259,12 @@ function buildById(id, from) {
   return b;
 }
 
+/** A plate's numbers rest on its parts' recipes, so those are its sources. */
+function plateSources(spec) {
+  const addon = (id) => ALL_ADDONS.find((a) => a.id === id);
+  return [...new Set(spec.plate.flatMap(([id]) => addon(id)?.sources ?? buildById(id, spec.file).out.sources))];
+}
+
 /** A dish used as an ingredient: its values as eaten at the normal level, already cooked. */
 function dishValues(id, from) {
   const b = buildById(id, from);
@@ -372,7 +378,7 @@ function build(spec) {
       tier: spec.tier,
       group: spec.group,
       processing: spec.processing,
-      refinedCarbs: spec.refined_carbs,
+      refinedCarbs: !!spec.refined_carbs,
       fat: spec.fat ? { type: spec.fat.type, fried: !!(spec.fat.absorbed_pct ?? spec.fat.total_fat_pct), perBase100: fatPer100Base } : null,
       base: clean(base),
       per100: clean(per100Normal),
@@ -399,8 +405,9 @@ function build(spec) {
         ),
         ...(fat ? [[fat.fdc, sig((baseG * normal) / 100 / totalNormalG, 3), ...(fat.fill ? [fat.fill] : [])]] : []),
       ],
+      ...(spec.plate ? { plate: spec.plate } : null),
       ...(spec.estimated ? { estimated: spec.estimated } : null),
-      sources: spec.sources.map((s) => (s.url ? `${s.cite}: ${s.url}` : s.cite)),
+      sources: spec.plate ? plateSources(spec) : spec.sources.map((s) => (s.url ? `${s.cite}: ${s.url}` : s.cite)),
     },
     detail: { parts, baseG, rawTotal, solids, moisture, fatPer100Base, unmeasured: [...unmeasured], per100Normal, fatValues, base },
   };
@@ -486,6 +493,8 @@ export interface IndianDish {
    * fat. A negative share is taken back out (the whey drained from hung curd). Dal and rice point at USDA's cooked forms, so their grams are cooked grams.
    */
   usdaParts: [number, number, number?][];
+  /** Set on a plate of several dishes: [dish or add-on id, grams on one plate]. It is logged as those parts. */
+  plate?: [string, number][];
   /** Why the numbers are less certain (an ingredient with no good USDA match). */
   estimated?: string;
   sources: string[];

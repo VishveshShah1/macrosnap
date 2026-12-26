@@ -87,6 +87,32 @@ const SCAN = {
     t.ok('portion rescale', '150 g → 300 g doubled 248 → 496 kcal');
   });
 
+  // "Pav bhaji" is a plate: the card lists the bhaji, the pav and the butter, whichever way it was added.
+  await t.step('Indian plate', async () => {
+    const PARTS = ['Bhaji (for pav bhaji)', 'Pav', 'Butter on top'];
+    const listed = () => p.evaluate(() => [...document.querySelectorAll('input')].map((i) => i.value).join('|'));
+    const check = async (how, kcal) => {
+      await t.has('Save to log', 10000);
+      const names = (await listed()).split('|');
+      if (!PARTS.every((n) => names.includes(n))) throw new Error(`${how}: ${names.join(', ')}`);
+      if (!kcal.test(await t.text())) throw new Error(`${how}: the total isn't ${kcal}`);
+    };
+    await p.goto(BASE + '/search?mode=menus', { waitUntil: 'domcontentloaded' });
+    const box = await p.waitForSelector('input[placeholder^="Search menus and recipes"]', { timeout: 15000 });
+    await box.type('pav bhaji');
+    await t.clickText('Pav bhaji');
+    await t.shot('03-plate-portion');
+    await t.clickText('Add to log');
+    await check('menus', /\b53\d\b/);
+    await t.shot('04-plate-card');
+    await p.goto(BASE + '/search?mode=describe', { waitUntil: 'domcontentloaded' });
+    const say = await p.waitForSelector('textarea', { timeout: 15000 });
+    await say.type('pav bhaji with 3 pav');
+    await t.clickText('Log this');
+    await check('describe', /\b66\d\b/);
+    t.ok('Indian plate', 'pav bhaji from Menus: bhaji, 2 pav and butter, about 530 kcal; "with 3 pav" described: 3 pav, not 5');
+  });
+
   await t.step('log to yesterday + copy', async () => {
     await p.goto(BASE + `/search?day=${daysAgo(1)}&mode=menus`, { waitUntil: 'domcontentloaded' });
     await t.has('not today', 8000);

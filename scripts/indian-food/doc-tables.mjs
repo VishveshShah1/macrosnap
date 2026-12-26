@@ -56,6 +56,7 @@ let section = null;
 let tier = 'gujarati';
 let ticked = 0;
 for (let i = 0; i < list.length; i++) {
+  if (/^# Tier 1\b/.test(list[i])) tier = 'gujarati';
   if (/^# Tier 2\b/.test(list[i])) tier = 'north';
   if (/^# Tier 3\b/.test(list[i])) tier = 'punjabi';
   if (/^# Tier 4\b/.test(list[i])) tier = 'more';
@@ -86,8 +87,10 @@ function servingKcal(d, s, level) {
   return (d.base.kcal * baseG) / 100 + ((baseG * fl[level]) / 100) * fatKcal(d.fat.type);
 }
 
+const ONE = /Only one home recipe/;
 function fatSource(s, d) {
   const f = s.fat;
+  if (s.plate) return ['as in its parts', 'as in its parts'];
   if (!f) return ['none', 'does not apply'];
   const pct = f.total_fat_pct ?? f.absorbed_pct;
   if (pct) {
@@ -100,7 +103,7 @@ function fatSource(s, d) {
     return [`fried: ${kind} ${pct.normal}% (published figures)`, `highest figure, ${pct.heavy}%`];
   }
   const heavy = f.heavy_g !== undefined ? `published, ${f.heavy_g} g` : `×${f.heavy_factor ?? 2}, assumed`;
-  return [`2 recipes: ${d.fat.perBase100.normal} g ${f.type.replace('_', ' ')} per 100 g of base`, heavy];
+  return [`${ONE.test(d.estimated ?? '') ? '1 recipe' : '2 recipes'}: ${d.fat.perBase100.normal} g ${f.type.replace('_', ' ')} per 100 g of base`, heavy];
 }
 
 function yieldSource(s) {
@@ -109,7 +112,7 @@ function yieldSource(s) {
   if (y.factor !== undefined) return `factor ${y.factor}${assumed}`;
   if (y.factors) return `factors per vegetable${assumed}`;
   if (y.moisture_pct !== undefined) return `moisture ${y.moisture_pct}%${assumed}`;
-  if (y.eaten_change_pct !== undefined) return `as eaten ${y.eaten_change_pct > 0 ? '+' : ''}${y.eaten_change_pct}%${assumed}`;
+  if (y.eaten_change_pct !== undefined) return `as eaten ${y.eaten_change_pct > 0 ? '+' : ''}${Number(y.eaten_change_pct.toFixed(1))}%${assumed}`;
   if (y.loss_pct !== undefined) return `water + ${y.loss_pct}% boil-off${assumed}`;
   if (y.base_g !== undefined) return `stated, ${y.base_g} g${assumed}`;
   if (s.cooked) return 'USDA cooked form';
@@ -135,8 +138,9 @@ const block = [
   '',
   `### Sourced or assumed, dish by dish (${DISHES.length} dishes)`,
   '',
-  'Recipe weights always come from two published home recipes. "Assumed" means the spec says so in its yield note;',
-  'each spec says why. "Estimated" means the dish carries a note that a proxy or an assumption makes it shaky.',
+  `Recipe weights come from two published home recipes, except ${DISHES.filter((d) => ONE.test(d.estimated ?? '')).length} dishes that rest on one and say so on the food card. "Assumed"`,
+  'means the spec says so in its yield note; each spec says why. "Estimated" means the dish carries a note that a proxy',
+  'or an assumption makes it shaky.',
   '',
   ...rows1,
   '',

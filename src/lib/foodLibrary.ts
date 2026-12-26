@@ -1,4 +1,4 @@
-import { foodKey, recipes, recipeFood, recipeNamed, type Recipe } from './indianFood';
+import { foodKey, plateItems, recipes, recipeFood, recipeNamed, type Recipe } from './indianFood';
 import type { FoodItem, ProcessingLevel } from './types';
 import { LIBRARY_USDA, type UsdaPart } from '../data/libraryUsda';
 
@@ -357,6 +357,11 @@ export function libraryItemToFood(item: LibraryItem, count: number): FoodItem {
     // Shares are fractions of the item's grams, so they hold for any count.
     ...(item.usdaParts ? { usda_parts: item.usdaParts } : null),
   };
+}
+
+/** The foods to put on the card: one for most entries, and each dish on it for a plate (pav bhaji, a thali). */
+export function libraryItemToFoods(item: LibraryItem, count: number): FoodItem[] {
+  return plateItems(libraryItemToFood(item, count));
 }
 
 // Attach each item's curated USDA match, keyed "<source id>/<item name>".

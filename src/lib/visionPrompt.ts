@@ -1,4 +1,4 @@
-import { matchIndianEstimate } from './indianFood';
+import { matchIndianMeal } from './indianFood';
 import type { AnalysisResult, FoodItem } from './types';
 
 /**
@@ -24,6 +24,7 @@ Liquids and volumes:
 
 Indian home and restaurant dishes:
 - Give each dish its plain local name (Rotli, Bhinda nu shaak, Dal makhani, Palak paneer, Masala dosa). Keep toppings like extra ghee separate. Cooking fat is already in the recipe.
+- When a dish comes with its bread or rice (pav bhaji, chole bhature, dal chawal, idli sambar, a thali), either list every dish on the plate as its own item with its own portion, or give the plate's name once with "1 plate". Never both.
 - For these dishes set indian_portion to a count and unit like "2 pieces", "1 katori", "1 vati", "1 plate", "1 chamchi" or "2" for two rotlis. Use "grams" for weighed or uncertain portions. For other foods use "".
 - oil_level is light for explicitly light or visibly dry preparation, normal for a sheen, heavy for pooling oil or a thick tadka layer. Use default when unclear. Respect explicit corrections.
 
@@ -145,7 +146,7 @@ export function normaliseResult(raw: unknown, previous: FoodItem[] = []): Analys
   return {
     dish_name: input.dish_name || 'Scanned meal',
     confidence: typeof input.confidence === 'number' ? input.confidence : 0,
-    items: Array.isArray(input.items) ? input.items.map(item => matchIndianEstimate(item, previous)) : [],
+    items: Array.isArray(input.items) ? matchIndianMeal(input.items, previous) : [],
     notes: input.notes,
   };
 }

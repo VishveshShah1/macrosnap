@@ -18,7 +18,7 @@ const ids = new Set(db.foods.map((f) => f[0]));
 // \p{M} keeps Gujarati and Hindi vowel signs, so two different words never fold to the same consonants.
 const norm = (s) => s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 
-const RANGE = { kcalMin: 10, fatMax: 50, sodiumMax: 1500 };
+const RANGE = { kcalMin: 10, fatMax: 50, carbsMax: 85, sodiumMax: 1500 };
 const GROUP_RANGE = {
   'Chutneys, pickles and sides': { kcalMin: 5, sodiumMax: 6000 },
   'Raita, chokha and chutneys': { kcalMin: 5, sodiumMax: 6000 }, // tier 2's pickle and chokha
@@ -26,6 +26,8 @@ const GROUP_RANGE = {
   'Sambar, rasam and sides': { kcalMin: 5, sodiumMax: 6000 }, // tier 4's chutneys and idli podi
   Drinks: { kcalMin: 5 },
 };
+
+const DISH_RANGE = { gulkand: { carbsMax: 96 } }; // rose petals kept in sugar: its label says 95 g
 
 ok('there are dishes', INDIAN_DISHES.length > 0);
 const seenAlias = new Map();
@@ -38,7 +40,8 @@ for (const d of INDIAN_DISHES) {
   // Names, servings, sources.
   ok(`${tag}: has an alias`, d.aliases.length > 0);
   ok(`${tag}: has a serving`, d.servings.length > 0 && d.servings.every((s) => s.grams > 0 && s.source));
-  ok(`${tag}: has two sources`, d.sources.length >= 2);
+  // Two sources, or one with a note that says so (the app shows the note with the dish).
+  ok(`${tag}: has two sources, or says it has one`, d.sources.length >= 2 || (d.sources.length === 1 && /Only one home recipe was found/.test(d.estimated ?? '')));
   for (const a of [d.name, ...d.aliases]) {
     const k = norm(a);
     const other = seenAlias.get(k);
@@ -65,11 +68,11 @@ for (const d of INDIAN_DISHES) {
   ok(`${tag}: kcal ~ 4P+4C+9F`, off(atwater) <= 0.15 || off(atwaterFibre) <= 0.15, `${p.kcal} vs ${atwater.toFixed(0)} / ${atwaterFibre.toFixed(0)}`);
 
   // Plausible ranges per 100 g as eaten. Pickles, papad and chutneys are salty by design; drinks can be very light.
-  const r = { ...RANGE, ...(GROUP_RANGE[d.group] ?? {}) };
+  const r = { ...RANGE, ...(GROUP_RANGE[d.group] ?? {}), ...(DISH_RANGE[d.id] ?? {}) };
   ok(`${tag}: kcal plausible`, p.kcal >= r.kcalMin && p.kcal <= 600, String(p.kcal));
   ok(`${tag}: protein plausible`, p.protein_g >= 0 && p.protein_g <= 30, String(p.protein_g));
   ok(`${tag}: fat plausible`, p.fat_g >= 0 && p.fat_g <= r.fatMax, String(p.fat_g));
-  ok(`${tag}: carbs plausible`, p.carbs_g >= 0 && p.carbs_g <= 85, String(p.carbs_g));
+  ok(`${tag}: carbs plausible`, p.carbs_g >= 0 && p.carbs_g <= r.carbsMax, String(p.carbs_g));
   ok(`${tag}: sodium plausible`, p.sodium_mg === undefined || (p.sodium_mg >= 0 && p.sodium_mg <= r.sodiumMax), String(p.sodium_mg));
   ok(`${tag}: potassium measured`, typeof p.potassium_mg === 'number');
 
@@ -78,6 +81,14 @@ for (const d of INDIAN_DISHES) {
     const { light, normal, heavy } = d.fat.perBase100;
     ok(`${tag}: light < normal < heavy`, light < normal && normal < heavy, `${light} ${normal} ${heavy}`);
     if (!d.fat.fried) ok(`${tag}: light is half of normal`, near(light, normal / 2, 0.05, 0.1), `${light} vs ${normal}`);
+  }
+
+  // A plate is its dishes added up, so its search total and the parts on the food card agree.
+  if (d.plate) {
+    const all = [...INDIAN_DISHES, ...INDIAN_ADDONS];
+    const grams = d.plate.reduce((s, [, g]) => s + g, 0);
+    const kcal = d.plate.reduce((s, [id, g]) => s + (all.find((x) => x.id === id).per100.kcal * g) / 100, 0);
+    ok(`${tag}: plate is its parts`, near(d.servings[0].grams, grams, 0.005) && near((d.per100.kcal * grams) / 100, kcal, 0.01), `${kcal.toFixed(0)}`);
   }
 
   // Parts point at real USDA foods; the last part is the cooking fat.

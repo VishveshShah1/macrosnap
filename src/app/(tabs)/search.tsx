@@ -27,7 +27,7 @@ import { setLogDay, setPendingScan } from '@/lib/pending';
 import { getAutolog, setAutologRules, timestampForDay, type AutologRule } from '@/lib/logging';
 import { DescribePanel, LabelPanel, RecentPanel, RecipeImport } from '@/components/add-panels';
 import { useDataVersion } from '@/lib/dataVersion';
-import { findLibraryItems, libraryItemToFood } from '@/lib/foodLibrary';
+import { findLibraryItems, libraryItemToFood, libraryItemToFoods } from '@/lib/foodLibrary';
 import { MenusPanel } from '@/components/menus-panel';
 import { dayKey, guessCategory, prettyDay } from '@/lib/day';
 import { useApp } from '@/lib/store';
@@ -237,7 +237,7 @@ function SearchPanel({ category, day }: { category: MealCategory; day: string })
         return (
           <Card key={item.recipe!.id} style={{ marginBottom: SPACE.sm, padding: SPACE.md }}
             onPress={() => {
-              setPendingScan({ title: item.name, items: [food], category, day, source: 'manual', warnings: [],
+              setPendingScan({ title: item.name, items: libraryItemToFoods(item, 1), category, day, source: 'manual', warnings: [],
                 photoUri: null, confidence: null, notes: 'Home recipe estimate. Check portion size and cooking fat.' });
               router.push('/review');
             }}>

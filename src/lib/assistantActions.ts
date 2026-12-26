@@ -100,7 +100,7 @@ import {
   type FastProtocol,
 } from './fasting';
 import { oilRequest, recipeNamed } from './indianFood';
-import { ALL_LIBRARY_ITEMS, libraryItemToFood, type LibraryItem } from './foodLibrary';
+import { ALL_LIBRARY_ITEMS, libraryItemToFoods, type LibraryItem } from './foodLibrary';
 import { MGDL_PER_MMOL, formatGlucose, getGlucoseSettings, statusOf, tagLabel, type GlucoseSettings } from './glucose';
 import {
   GLP1_MEDS,
@@ -1053,14 +1053,14 @@ async function logSaved(a: PlannedAction, env: ActionEnv): Promise<ActionOutcome
 
   if (ref.kind === 'lib') {
     // Menu items wait on a card like the Add screen's (it sends every library item through the review card).
-    const food = libraryItemToFood(ref.item, n);
+    const foods = libraryItemToFoods(ref.item, n);
     const title = n === 1 ? ref.item.name : `${n} × ${ref.item.name}`;
     const notes = ref.item.recipe ? 'Home recipe estimate. Check portions and oil on the full card.' : ref.item.estimated ? `${MENU_NOTE} ${ESTIMATED_NOTE}` : MENU_NOTE;
     const card: PendingFood = {
       kind: 'food',
       id: newId('food'),
       // AnalysisResult needs a confidence; it is never saved for a menu item (confirmPending passes null).
-      analysis: { dish_name: title, confidence: 1, items: [food], notes },
+      analysis: { dish_name: title, confidence: 1, items: foods, notes },
       meal,
       day,
       description: ref.label,
@@ -1072,7 +1072,7 @@ async function logSaved(a: PlannedAction, env: ActionEnv): Promise<ActionOutcome
       askedTurn: 0,
       promptSpokenAt: 0,
     };
-    return { ok: true, pending: card, say: `${speakableName(title, 'That')}: ${totalsText([food])}.${viewedDayNote(day, env)}` };
+    return { ok: true, pending: card, say: `${speakableName(title, 'That')}: ${totalsText(foods)}.${viewedDayNote(day, env)}` };
   }
   if (ref.kind === 'recent') return logRecent(ref.item, n, day, meal, env);
 

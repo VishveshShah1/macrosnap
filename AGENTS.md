@@ -78,6 +78,17 @@ results). Rebuild instructions: `scripts/usda/README.md`.
 - Targets are life-stage DRIs (`dri.ts`): teens 14-18 differ from adults. ULs are applied only where
   they cover food (not magnesium, niacin, folate, vitamin E, or vitamin A as RAE).
 
+## Indian dishes (2026-12)
+
+`src/data/indianDishes.ts` is **generated** (814 entries) by `scripts/build-indian-dishes.mjs` from the specs in
+`scripts/indian-food/`; never hand-edit it. Method, list and spec guide: `docs/indian-food/`. After a change run the build, then
+`node scripts/indian-food/doc-tables.mjs`, then `node e2e/unit.js` (it catches a name on two dishes).
+
+- `indianFood.ts` matches names and works out portions at an oil level. **Plates** (`plate` on a dish: pav bhaji, dal
+  bhaat, thalis) are logged as their parts through `plateItems()`; anything new that puts a library food on a card must use
+  `libraryItemToFoods()` (plural). Meals go through `openPlates()`, so a part named or seen beside its plate isn't counted twice.
+- A meal with one unknown food goes whole to the AI estimator; never drop the unknown part.
+
 ## MyNetDiary-parity features (2026-10)
 
 Gap list and status: `docs/mynetdiary-gap.md`. Where things live:

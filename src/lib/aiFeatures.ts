@@ -1,4 +1,4 @@
-import { changeOil, oilRequest, parseIndianMeal } from './indianFood';
+import { changeOil, oilRequest, readIndianMeal } from './indianFood';
 import { getPersonal, personalContext } from './personal';
 import { abortError, structured, type AiPart } from './ai';
 import { guardAnalysis, type Warning } from './guards';
@@ -41,9 +41,9 @@ export interface DescribedMeal {
  */
 export async function describeMeal(text: string, opts: { signal?: AbortSignal } = {}): Promise<DescribedMeal> {
   if (opts.signal?.aborted) throw abortError();
-  const local = parseIndianMeal(text);
+  const local = readIndianMeal(text);
   if (local) return guardAnalysis({
-    dish_name: local.map(i => i.name).join(' + '), confidence: null, items: local,
+    dish_name: local.title, confidence: null, items: local.items,
     notes: 'Based on home recipes. Check serving sizes and cooking fat before saving.',
   });
   const raw = await structured({
@@ -433,7 +433,15 @@ export interface SuggestOption {
   protein_g: number;
   carbs_g: number;
   fat_g: number;
+  /** A sweet, dry snack, chutney or topping: loggable, but left out of what the AI plans meals from (it keeps the request small). */
+  minor?: boolean;
 }
+
+/** The options as the AI reads them, one per line. */
+const optionLines = (options: SuggestOption[]) => options
+  .filter((o) => !o.minor)
+  .map((o) => `${o.id} | ${o.label} | ${Math.round(o.calories)} kcal P${Math.round(o.protein_g)} C${Math.round(o.carbs_g)} F${Math.round(o.fat_g)}`)
+  .join('\n');
 
 export interface RawSuggestion {
   title: string;
@@ -442,9 +450,7 @@ export interface RawSuggestion {
 }
 
 export async function suggestMeals(context: string, options: SuggestOption[], signal?: AbortSignal): Promise<RawSuggestion[]> {
-  const list = options
-    .map((o) => `${o.id} | ${o.label} | ${Math.round(o.calories)} kcal P${Math.round(o.protein_g)} C${Math.round(o.carbs_g)} F${Math.round(o.fat_g)}`)
-    .join('\n');
+  const list = optionLines(options);
   const raw = (await structured({
     system: SUGGEST_PROMPT,
     parts: [{ type: 'text', text: `${context}\n${personalContext(await getPersonal())}\nRespect every dietary restriction listed.\n\nOPTIONS (id | name | per serving):\n${list}` }],
@@ -499,9 +505,7 @@ export interface RawWeekPlan {
 
 /** A week of meals from real options only (saved meals, recipes, menu library). */
 export async function planWeek(targets: { calories: number; protein: number }, dayLabels: string[], options: SuggestOption[], signal?: AbortSignal): Promise<RawWeekPlan> {
-  const list = options
-    .map((o) => `${o.id} | ${o.label} | ${Math.round(o.calories)} kcal P${Math.round(o.protein_g)} C${Math.round(o.carbs_g)} F${Math.round(o.fat_g)}`)
-    .join('\n');
+  const list = optionLines(options);
   const raw = (await structured({
     system: WEEK_PROMPT,
     parts: [

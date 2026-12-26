@@ -121,7 +121,7 @@ export const DISHES = [
     id: 'tomato-chutney',
     name: 'Tomato chutney',
     aliases: [
-      'thakkali chutney', 'thakkali chutni', 'thakali chutney', 'tomato pachadi', 'tamata pachadi', 'tomato pachchadi',
+      'thakkali chutney', 'thakkali chutni', 'thakali chutney', 'tamata pachadi', 'tomato pachchadi',
       'tomato onion chutney', 'onion tomato chutney', 'red chutney for idli', 'tomato chutney for idli',
       'tomato chutney for dosa', 'south indian tomato chutney', 'tamatar ki chutney', 'tamatar chutney',
       'தக்காளி சட்னி', 'టమాటా పచ్చడి', 'ಟೊಮೆಟೊ ಚಟ್ನಿ', 'टमाटर की चटनी',

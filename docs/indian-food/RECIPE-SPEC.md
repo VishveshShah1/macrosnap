@@ -392,6 +392,12 @@ when the recipe says how many pieces it makes.
 - `refined_carbs`: true when most of the carbohydrate is refined flour, white rice, sabudana, poha or added sugar.
 - `estimated`: one or two plain sentences when a proxy or an assumption makes a number shaky.
 
+## Plates
+
+A meal of several lines (pav bhaji, dal bhaat, a thali) is `combo(name, aliases, [[dish or add-on id, grams], …])` in the
+tier's `plates.mjs`, never a new recipe. Its parts must be real dishes and not other plates. Food eaten as one piece
+(vada pav) is a dish of its own.
+
 ## Rules that never bend
 
 - **Free sources only.** Never use values from IFCT 2017 (copyrighted) or INDB (no licence): no number from either may
@@ -399,11 +405,13 @@ when the recipe says how many pieces it makes.
 - Never copy recipe text: only weights and the citation.
 - Normal is always the mean of the two home recipes. Anything not from a source is marked "assumed" where it is
   used.
-- Every dish has at least two `sources` (the two recipes; add the fat and yield sources too).
+- Every dish has at least two `sources` (the two recipes; add the fat and yield sources too). Since 2026-12-26 a dish may
+  rest on one recipe when no second could be read, but only if `estimated` says "Only one home recipe was found." (`pair()`
+  in `two-recipes.mjs` adds it); the unit test refuses one source without that note.
 
 ## When a dish can't be built honestly
 
-If you can't fetch two home recipes with measured quantities, or can't find a published fat figure for a fried item,
+If you can't fetch a home recipe with measured quantities, or can't find a published fat figure for a fried item,
 don't build it. List it as **not built**, with what you tried. A missing dish is better than an invented one.
 
 ## Before calling a group done

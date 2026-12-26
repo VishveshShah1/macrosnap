@@ -118,10 +118,10 @@ export const DISHES = [
 
   {
     id: 'pav-bhaji',
-    name: 'Pav bhaji',
+    name: 'Bhaji (for pav bhaji)', // the plate with its pav and butter is plates.mjs
     aliases: [
-      'pav bhaji bhaji', 'bhaji of pav bhaji', 'pao bhaji', 'paav bhaji', 'pav bhaaji', 'pau bhaji', 'mumbai pav bhaji',
-      'bombay pav bhaji', 'pav bhaji curry', 'पाव भाजी', 'पावभाजी', 'पाव भाजी की भाजी',
+      'pav bhaji bhaji', 'bhaji of pav bhaji', 'pav bhaji curry', 'bhaji without pav', 'pav bhaji without pav', 'mumbai bhaji',
+      'bombay bhaji', 'पाव भाजी की भाजी', 'પાવભાજી ની ભાજી',
     ],
     group: 'Maharashtrian',
     processing: 'whole',

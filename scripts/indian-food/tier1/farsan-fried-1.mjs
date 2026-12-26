@@ -21,8 +21,8 @@ export const DISHES = [
     id: 'sev',
     name: 'Sev',
     aliases: [
-      'plain besan sev', 'plain sev', 'besan sev', 'sadi sev', 'nylon sev', 'zini sev', 'jhini sev', 'barik sev',
-      'besan ki sev', 'gujarati sev', 'સેવ', 'સાદી સેવ', 'ઝીણી સેવ', 'बेसन सेव', 'नमकीन सेव', 'बेसन की सेव',
+      'plain besan sev', 'plain sev', 'besan sev', 'sadi sev',
+      'besan ki sev', 'gujarati sev', 'સેવ', 'સાદી સેવ', 'बेसन सेव', 'नमकीन सेव', 'बेसन की सेव',
     ],
     group: 'Farsan, fried',
     processing: 'processed',

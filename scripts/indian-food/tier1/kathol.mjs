@@ -377,7 +377,7 @@ export const DISHES = [
     name: 'Matki nu shaak',
     aliases: [
       'matki nu shak', 'mataki nu shaak', 'math nu shaak', 'math nu shak', 'math nu saak', 'math nu sukhu shaak',
-      'matki sabzi', 'matki ki sabzi', 'matki usal', 'moth beans sabzi', 'moth bean curry', 'moth beans curry',
+      'matki sabzi', 'matki ki sabzi', 'moth beans sabzi', 'moth bean curry', 'moth beans curry',
       'ugadela math', 'મઠનું શાક', 'મઠ નું શાક', 'ઉગાડેલા મઠ', 'मटकी की सब्जी', 'मोठ की सब्जी',
       'मटकी उसल',
     ],

@@ -51,7 +51,7 @@ export const DISHES = [
     id: 'bajra-no-rotlo',
     name: 'Bajra no rotlo',
     aliases: [
-      'bajri no rotlo', 'bajra na rotla', 'bajri na rotla', 'bajra rotla', 'bajra rotlo', 'bajri rotlo', 'bajra roti',
+      'rotlo', 'rotla', 'bajri no rotlo', 'bajra na rotla', 'bajri na rotla', 'bajra rotla', 'bajra rotlo', 'bajri rotlo', 'bajra roti',
       'bajri roti', 'bajre ki roti', 'bajra bhakri', 'bajri bhakri', 'pearl millet roti', 'pearl millet flatbread',
       'millet rotla', 'બાજરીનો રોટલો', 'બાજરાનો રોટલો', 'બાજરીના રોટલા', 'बाजरे की रोटी', 'बाजरा रोटी', 'बाजरी भाकरी',
     ],
@@ -205,7 +205,7 @@ export const DISHES = [
     id: 'paratha-plain',
     name: 'Paratha, plain',
     aliases: [
-      'plain paratha', 'plain parotha', 'plain parantha', 'sada paratha', 'saada paratha', 'sada parotha', 'tawa paratha',
+      'plain paratha', 'paratha', 'parantha', 'parotha', 'plain parotha', 'plain parantha', 'sada paratha', 'saada paratha', 'sada parotha', 'tawa paratha',
       'tava paratha', 'layered paratha', 'triangle paratha', 'tikona paratha', 'ghee paratha', 'સાદા પરોઠા', 'સાદો પરોઠો',
       'સાદા પરાઠા', 'सादा पराठा', 'तिकोना पराठा', 'तवा पराठा',
     ],

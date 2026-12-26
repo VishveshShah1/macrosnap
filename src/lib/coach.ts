@@ -1,7 +1,7 @@
 import { abortError, chat } from './ai';
 import { addDays, dayKey } from './day';
 import { getDailyCalories, getDayLog, getRecipes, getSavedMeals, getWeights, getWorkoutDays, scaleRecipe } from './db';
-import { ALL_LIBRARY_ITEMS, libraryItemToFood } from './foodLibrary';
+import { ALL_LIBRARY_ITEMS, libraryItemToFoods } from './foodLibrary';
 import { buildReport, targetContext } from './microReport';
 import { sumItems } from './nutrition';
 import { getJsonPref, setJsonPref } from './settings';
@@ -279,14 +279,15 @@ export interface OptionSource {
 /** Everything a suggestion may be built from: saved meals, recipes (per serving) and the menu library. */
 export async function suggestionOptions(): Promise<Map<string, OptionSource>> {
   const out = new Map<string, OptionSource>();
-  const add = (id: string, title: string, label: string, items: FoodItem[]) => {
+  const add = (id: string, title: string, label: string, items: FoodItem[], minor?: boolean) => {
     const t = sumItems(items);
-    out.set(id, { title, items, option: { id, label, calories: t.calories, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g } });
+    out.set(id, { title, items, option: { id, label, calories: t.calories, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g, minor } });
   };
   for (const m of await getSavedMeals()) add(`saved-${m.id}`, m.name, `${m.name} (saved meal)`, m.items);
   for (const r of await getRecipes()) add(`recipe-${r.id}`, `${r.name} (1 serving)`, `${r.name} (your recipe, per serving)`, scaleRecipe(r, 1));
   ALL_LIBRARY_ITEMS.forEach(({ source, item }, i) => {
-    add(`lib-${i}`, source.kind === 'restaurant' ? `${source.name} ${item.name}` : item.name, `${item.name} — ${source.name}`, [libraryItemToFood(item, 1)]);
+    add(`lib-${i}`, source.kind === 'restaurant' ? `${source.name} ${item.name}` : item.name, `${item.name} — ${source.name}`, libraryItemToFoods(item, 1),
+      !!item.recipe && (!('group' in item.recipe) || /^(sweets|mithai|nasto)|chutneys|pickles/i.test(item.recipe.group)));
   });
   return out;
 }

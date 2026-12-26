@@ -11,7 +11,7 @@ import {
   libraryItemToFood,
   type LibraryItem,
 } from '@/lib/foodLibrary';
-import { recipeFood } from '@/lib/indianFood';
+import { plateItems, recipeFood } from '@/lib/indianFood';
 import { setPendingScan } from '@/lib/pending';
 import type { MealCategory } from '@/lib/types';
 
@@ -47,7 +47,7 @@ export function MenusPanel({ category, day }: { category: MealCategory; day: str
     if (!picked) return;
     setPendingScan({
       title: count === 1 ? picked.name : `${count} × ${picked.name}`,
-      items: [portion(picked, count)],
+      items: plateItems(portion(picked, count)),
       day,
       photoUri: null,
       confidence: null,

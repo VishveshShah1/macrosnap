@@ -1,6 +1,6 @@
 # Indian dishes for MacroSnap
 
-The library includes 154 Gujarati dishes, 77 North Indian, all 49 Punjabi and all 149 More Indian dishes, plus four add-ons. [Method and limitations](METHOD.md) describes estimates, including eight lower-confidence fried foods.
+The library has 814 entries: 761 dishes and 53 plates (whole meals such as pav bhaji), plus four add-ons. By tier: 220 Gujarati, 109 North Indian, 92 Punjabi and 393 More Indian. [Method and limitations](METHOD.md) describes estimates, including eight lower-confidence fried foods.
 
 ## How this list works
 
@@ -14,6 +14,9 @@ The library includes 154 Gujarati dishes, 77 North Indian, all 49 Punjabi and al
 The prompt's rough guide was about 150 Gujarati dishes. This list has 169, plus the 4 add-ons in group 15.
 
 ## Tier 1 status (2026-12-06)
+
+*Since then (2026-12-26) 14 of these 15 were built from new recipe searches; only valor muthiya nu shaak is still out.
+This is the record of why they waited.*
 
 **154 of the 169 dishes are built and ticked, and so are all 4 add-ons.** The other 15, and why:
 
@@ -37,7 +40,7 @@ recipe search for the first group is at the top of `pass2-shaak.mjs`.
 
 - [x] Bhinda nu shaak (okra, bhindi)
 - [x] Bharela bhinda (stuffed okra)
-- [ ] Ringan nu shaak (brinjal, baingan, eggplant)
+- [x] Ringan nu shaak (brinjal, baingan, eggplant)
 - [x] Ringan bateta nu shaak (brinjal and potato)
 - [x] Bharela ringan (stuffed baby brinjal)
 - [x] Ringan no olo (roasted brinjal mash, bharta)
@@ -62,7 +65,7 @@ recipe search for the first group is at the top of `pass2-shaak.mjs`.
 - [x] Methi bateta nu shaak (fenugreek leaves and potato)
 - [x] Mix vegetable shaak
 - [x] Bharelu shaak (stuffed ringan, bateta, kanda and marcha cooked together)
-- [ ] Undhiyu (Surti, with fried methi muthiya)
+- [x] Undhiyu (Surti, with fried methi muthiya)
 - [x] Kobi gajar no sambharo (quick stir-fried cabbage and carrot)
 
 ## 2. Shaak with rasa, and Kathiawadi favourites (13)
@@ -75,7 +78,7 @@ recipe search for the first group is at the top of `pass2-shaak.mjs`.
 - [x] Saragva nu shaak (drumsticks in a besan-yogurt gravy)
 - [x] Gathiya nu shaak
 - [x] Kaju gathiya nu shaak
-- [ ] Sev dungri nu shaak (sev and onion)
+- [x] Sev dungri nu shaak (sev and onion)
 - [x] Dahi tikhari (curd tempered with garlic and chilli)
 - [x] Dhokli nu shaak (besan dhokli in gravy)
 - [ ] Valor muthiya nu shaak
@@ -97,7 +100,7 @@ recipe search for the first group is at the top of `pass2-shaak.mjs`.
 - [x] Gujarati dal (tuvar, khatti-mithi)
 - [x] Mag ni dal (thin yellow moong dal)
 - [x] Adad ni dal (urad dal, Kathiawadi)
-- [ ] Osaman (thin spiced tuvar dal water)
+- [x] Osaman (thin spiced tuvar dal water)
 - [x] Dal dhokli
 - [x] Gujarati kadhi (sweet and sour)
 - [x] Bhinda ni kadhi
@@ -140,7 +143,7 @@ recipe search for the first group is at the top of `pass2-shaak.mjs`.
 
 - [x] Fafda
 - [x] Bhavnagari gathiya
-- [ ] Vanela gathiya (soft, hand-rolled)
+- [x] Vanela gathiya (soft, hand-rolled)
 - [x] Sev (plain besan sev)
 - [x] Chakri
 - [x] Samosa (potato and peas)
@@ -153,8 +156,8 @@ recipe search for the first group is at the top of `pass2-shaak.mjs`.
 - [x] Bateta na bhajiya (potato slices)
 - [x] Marcha na bhajiya (green chilli)
 - [x] Dal vada (moong dal)
-- [ ] Methi muthiya, deep-fried
-- [ ] Bajri na vada (bajra and methi)
+- [x] Methi muthiya, fried
+- [x] Bajri na vada (bajra and methi)
 
 ## 9. Nasto: dry snacks for the tin (8)
 
@@ -162,8 +165,8 @@ recipe search for the first group is at the top of `pass2-shaak.mjs`.
 - [x] Makai no chevdo (cornflake chevdo)
 - [x] Khakhra (plain or methi)
 - [x] Farsi puri
-- [ ] Mathiya
-- [ ] Chorafali
+- [x] Mathiya
+- [x] Chorafali
 - [x] Sev mamra
 - [x] Bhakharwadi
 
@@ -180,10 +183,10 @@ recipe search for the first group is at the top of `pass2-shaak.mjs`.
 ## 11. Farali: fasting food (10)
 
 - [x] Sabudana khichdi
-- [ ] Sabudana vada
+- [x] Sabudana vada
 - [x] Farali pattice
 - [x] Moraiyo (sama rice)
-- [ ] Rajgira ni puri
+- [x] Rajgira ni puri
 - [x] Farali bateta nu shaak (with peanuts)
 - [x] Suran nu shaak (elephant foot yam)
 - [x] Farali chevdo (potato)
@@ -200,8 +203,8 @@ recipe search for the first group is at the top of `pass2-shaak.mjs`.
 - [x] Lapsi (fada lapsi)
 - [x] Sukhdi (gol papdi)
 - [x] Mohanthal
-- [ ] Ghughra (sweet)
-- [ ] Churma na ladoo
+- [x] Ghughra (sweet)
+- [x] Churma na ladoo
 - [x] Besan na ladoo
 - [x] Magas (magaj)
 - [x] Chikki (sing or tal)
@@ -210,7 +213,7 @@ recipe search for the first group is at the top of `pass2-shaak.mjs`.
 - [x] Ghau no sheero (atta sheera)
 - [x] Vedmi (puran poli)
 - [x] Aamras (keri no ras)
-- [ ] Jalebi
+- [x] Jalebi
 - [x] Penda
 - [x] Kopra pak (coconut barfi)
 - [x] Dudhi no halvo
@@ -310,6 +313,9 @@ when you said "start the rest". Cross out or add dishes the same way as in tier 
 
 ## Tier 2 status (2026-12-06)
 
+*Since then (2026-12-26) all 5 were built: lauki kofta, bedmi poori, dahi vada and malpua here, and gujiya as Ghughra in
+tier 1. This is the record of why they waited.*
+
 Built and checked: 77 of the 82 dishes, ticked below. The 5 left out, each waiting for your call:
 
 - **Lauki kofta:** the koftas are deep-fried and have no published fat figure of their own. Nearest: onion pakoda
@@ -347,7 +353,7 @@ no baflo). Their Gujarati names stay where they were.
 - [x] Aloo matar (potato and peas in onion-tomato gravy)
 - [x] Aloo tamatar ki sabzi (poori wale aloo, UP style)
 - [x] Dum aloo (Banarasi)
-- [ ] Lauki kofta (bottle gourd dumplings in gravy)
+- [x] Lauki kofta (bottle gourd dumplings in gravy)
 - [x] Nimona (mashed green pea curry, UP)
 - [x] Gatte ki sabzi (Rajasthani besan dumplings in yogurt gravy)
 - [x] Matar mushroom
@@ -374,7 +380,7 @@ no baflo). Their Gujarati names stay where they were.
 - [x] Missi roti (besan and atta)
 - [x] Baati (Rajasthani, baked and dipped in ghee)
 - [x] Litti (Bihari, sattu-stuffed and baked)
-- [ ] Bedmi poori (urad dal poori)
+- [x] Bedmi poori (urad dal poori)
 - [x] Khasta kachori (moong dal kachori)
 
 ## 20. Rice (3)
@@ -388,7 +394,7 @@ no baflo). Their Gujarati names stay where they were.
 - [x] Aloo tikki
 - [x] Bread pakora
 - [x] Papdi chaat
-- [ ] Dahi bhalla (dahi vada)
+- [x] Dahi bhalla (dahi vada)
 - [x] Chana chaat
 - [x] Indori poha
 - [x] Bhutte ka kees (Indori grated corn)
@@ -409,8 +415,8 @@ no baflo). Their Gujarati names stay where they were.
 - [x] Moong dal halwa
 - [x] Atte ke ladoo (wheat flour ladoo)
 - [x] Churma (Rajasthani, for dal baati)
-- [ ] Malpua
-- [ ] Gujiya
+- [x] Malpua
+- Gujiya: built as Ghughra (sweets, tier 1), which its name finds.
 - [x] Thekua (Bihari)
 
 ## 23. Raita, chokha and chutneys (5)
@@ -459,8 +465,7 @@ The Hindi-belt home recipe is the same food as these Gujarati lines, so the Hind
 - Suji halwa: Sooji no sheero. Atte ka halwa: Ghau no sheero. Lauki halwa: Dudhi no halvo. Besan ladoo: Besan na
   ladoo.
 - Masala chai, chhaas and aloo poha: their lines.
-- Meals of two lines are logged as both: poori aloo (Puri + Aloo tamatar ki sabzi), litti chokha (Litti + Baingan or
-  Aloo chokha), dal baati churma (Panchmel dal + Baati + Churma).
+- Meals of two lines (poori aloo, litti chokha, dal baati churma) are plates since 2026-12-26: see the end of this file.
 
 ## Left out of tier 2
 
@@ -468,7 +473,7 @@ The Hindi-belt home recipe is the same food as these Gujarati lines, so the Hind
   bhature, lassi, tandoori and butter chicken.
 - Tier 4: biryani, golgappe, sweet-shop mithai (gulab jamun, peda, petha, kalakand, rasgulla, balushahi) and imarti
   (held like jalebi), and Lucknowi korma, nihari and kebabs.
-- Ker sangri, bathua and gond ke ladoo: USDA has nothing close to the main ingredient.
+- Ker sangri and bathua: USDA has nothing close to the main ingredient.
 - Dal pithi (Bihari): close to dal dhokli; add it back if you eat it.
 
 
@@ -573,10 +578,9 @@ The Punjabi home recipe is the same food as these lines, so log those:
 
 - Tier 4: biryani, rogan josh, korma, chilli paneer and the rest of Indo-Chinese, golgappe, sweet-shop mithai
   (gulab jamun, barfi, patisa) and kulfi falooda.
-- Soya chaap: USDA has nothing close to the soy-and-wheat sticks.
 - Kanji (the black carrot drink): it is fermented and the carrots are mostly left, so there is no way to tell what
   stays in the drink.
-- Rumali roti, tandoori paratha and saag chicken: add them if you order them.
+- Tandoori paratha: add it if you order it.
 
 # Tier 4: Everything else
 
@@ -783,14 +787,492 @@ Cross out what your family never eats.
 - Sabudana khichdi, ragda pattice, dabeli, sev usal and chevdo: their lines. Matki usal: Matki nu shaak. Bengali ghugni: Ghugni. Payesh and paal
   payasam: Kheer. Semiya payasam and sheer khurma: Sewaiyan kheer. Varan and pappu: Arhar dal. Mirchi bajji: Marcha na
   bhajiya. Onion pakoda: Kanda bhajiya. Neer mor: Chhaas.
-- Meals of two lines are logged as both: vada pav (Bateta vada + Pav + Lili chutney), pav bhaji (Pav bhaji + Pav +
-  Butter on top), misal pav (Misal + Pav), idli sambar (Idli + Sambar), puttu kadala (Puttu + Kadala curry), appam and
-  stew (Appam + Kerala vegetable stew), keema pav (Keema matar + Pav), bun maska (Pav + Butter on top).
+- Meals of two lines (pav bhaji, misal pav, idli sambar) are plates since 2026-12-26: see the end of this file.
 
 ## Left out of tier 4
 
-- Jalebi and imarti: no source for how much syrup they take up (jalebi is held in tier 1). Karanji: the same test
-  that held gujiya and ghughra. Shankarpali: Shakkarpara covers it.
+- Karanji: Ghughra covers it. Shankarpali: Shakkarpara covers it.
 - Beef and pork dishes (Kerala beef fry, sorpotel, pork vindaloo): add them if you eat them.
-- Galouti and reshmi kebab, chicken lollipop, American chop suey, bebinca, Madras mixture and other bought namkeen
-  (sev and chevdo cover the tin).
+- Galouti kebab. (Reshmi kebab, chicken lollipop, American chopsuey, bebinca and the namkeen were added on 2026-12-26.)
+
+# The 2026-12-26 round
+
+You asked for "all the other indian foods and sweets and snacks and stuff you missed, including things like pav bhaji".
+
+- **¹ = one recipe only.** No second measured recipe could be read, so the food card says "Only one home recipe was found."
+- **Plates** are whole meals made of other lines. Pav bhaji now means bhaji, 2 pav and butter (about 530 kcal, not 198 for the
+  bhaji alone). The food card lists the parts, so any of them can be changed or taken off. The amounts are assumed.
+
+# Tier 1, added 2026-12-26
+
+More Gujarati food: the held-back lines above are built too, and ticked where they stand.
+
+## 44. Shaak with rasa (1)
+
+- [x] Rasiya muthiya
+
+## 45. Breakfast and street snacks (3)
+
+- [x] Vagharelo rotlo
+- [x] Sukha bhel
+- [x] Bhungla bateta
+
+## 46. Farali (3)
+
+- [x] Rajgira na ladoo
+- [x] Rajgira no sheero
+- [x] Shakkariya no sheero
+
+## 47. Nasto (17)
+
+- [x] Nylon sev
+- [x] Aloo bhujia
+- [x] Bikaneri bhujia
+- [x] Mixture
+- [x] Bombay mix
+- [x] Masala peanuts
+- [x] Khari sing
+- [x] Roasted chana
+- [x] Chana jor garam
+- [x] Chana dal namkeen
+- [x] Moong dal namkeen
+- [x] Masala makhana
+- [x] Tikha gathiya
+- [x] Papdi gathiya
+- [x] Ratlami sev
+- [x] Fulvadi
+- [x] Lilo chevdo (¹)
+
+## 48. Sweets (10)
+
+- [x] Nankhatai
+- [x] Tal na ladoo
+- [x] Tal ni chikki
+- [x] Shing na ladoo
+- [x] Gundar pak
+- [x] Gond na ladoo
+- [x] Methi na ladoo (¹)
+- [x] Khajur pak
+- [x] Dry fruit ladoo
+- [x] Thabdi penda (¹)
+
+## 49. Breads (1)
+
+- [x] Gol ni rotli (¹)
+
+## 50. Plates (13)
+
+- [x] Ghee rotli
+- [x] Dal bhaat
+- [x] Kadhi bhaat
+- [x] Khichdi kadhi
+- [x] Rotli shaak
+- [x] Dal bhaat rotli shaak
+- [x] Puri shaak
+- [x] Shrikhand puri
+- [x] Ras puri
+- [x] Undhiyu puri
+- [x] Olo rotlo
+- [x] Fafda jalebi
+- [x] Gujarati thali
+
+# Tier 2, added 2026-12-26
+
+More North Indian food.
+
+## 51. Breads (12)
+
+- [x] Methi paratha
+- [x] Palak paratha
+- [x] Dal paratha
+- [x] Ajwain paratha
+- [x] Cheese paratha
+- [x] Mix veg paratha
+- [x] Matar paratha
+- [x] Egg paratha (¹)
+- [x] Mughlai paratha (¹)
+- [x] Palak puri
+- [x] Masala puri
+- [x] Kuttu ki puri
+
+## 52. Breakfast, chaat and snacks (6)
+
+- [x] Dahi vada
+- [x] Pyaz kachori
+- [x] Matar kachori
+- [x] Aloo kachori
+- [x] Ram ladoo
+- [x] Lachha tokri chaat (¹)
+
+## 53. Plates (11)
+
+- [x] Dal chawal
+- [x] Kadhi chawal
+- [x] Dal roti
+- [x] Puri bhaji
+- [x] Bedmi aloo
+- [x] Kachori sabzi
+- [x] Dal baati churma
+- [x] Dal baati
+- [x] Litti chokha
+- [x] Poha jalebi
+- [x] Rabri jalebi
+
+# Tier 3, added 2026-12-26
+
+More Punjabi and restaurant food.
+
+## 54. Breads (4)
+
+- [x] Cheese naan
+- [x] Onion kulcha
+- [x] Paneer kulcha
+- [x] Keema naan
+
+## 55. Paneer and sabzi (15)
+
+- [x] Paneer lababdar
+- [x] Paneer do pyaza
+- [x] Paneer pasanda
+- [x] Paneer handi
+- [x] Kaju masala
+- [x] Veg kolhapuri
+- [x] Veg kofta
+- [x] Mushroom masala
+- [x] Corn palak
+- [x] Corn masala
+- [x] Veg makhanwala
+- [x] Veg jalfrezi
+- [x] Soya chaap masala
+- [x] Soya keema
+- [x] Aloo beans
+
+## 56. Tandoor, chicken and fish (12)
+
+- [x] Tandoori soya chaap (¹)
+- [x] Chicken handi (¹)
+- [x] Methi chicken
+- [x] Saag chicken
+- [x] Chicken malai tikka
+- [x] Chicken seekh kebab
+- [x] Fish tikka
+- [x] Tandoori prawns
+- [x] Dhaba chicken
+- [x] Chicken bhuna
+- [x] Chicken do pyaza
+- [x] Achari chicken
+
+## 57. Dal, chole and rajma (3)
+
+- [x] Chana palak
+- [x] Dal palak
+- [x] Methi dal
+
+## 58. Plates (9)
+
+- [x] Butter naan
+- [x] Butter roti
+- [x] Chole bhature
+- [x] Chole kulche
+- [x] Chole chawal
+- [x] Rajma chawal
+- [x] Makki di roti sarson da saag
+- [x] Samosa chole
+- [x] Punjabi thali
+
+# Tier 4, added 2026-12-26
+
+South Indian, Maharashtrian, Bengali, Indo-Chinese, street food, mithai and drinks.
+
+## 59. Breads (7)
+
+- [x] Rumali roti
+- [x] Koki
+- [x] Sheermal
+- [x] Pathiri (¹)
+- [x] Ragi mudde (¹)
+- [x] Ragi roti
+- [x] Akki roti
+
+## 60. Indo-Chinese (16)
+
+- [x] Schezwan noodles
+- [x] Chilli garlic noodles
+- [x] Triple schezwan rice (¹)
+- [x] Paneer Manchurian
+- [x] Chicken Manchurian (¹)
+- [x] American chopsuey
+- [x] Chilli mushroom
+- [x] Chilli baby corn
+- [x] Crispy corn
+- [x] Chinese bhel
+- [x] Paneer 65
+- [x] Gobi 65
+- [x] Schezwan chutney
+- [x] Chicken lollipop
+- [x] Fried momos (¹)
+- [x] Tandoori momos
+
+## 61. Biryani and pulao (15)
+
+- [x] Paneer pulao
+- [x] Chicken pulao
+- [x] Mutton pulao (¹)
+- [x] Pudina rice
+- [x] Corn pulao
+- [x] Methi pulao
+- [x] Palak rice
+- [x] Palak khichdi
+- [x] Bajra khichdi
+- [x] Mushroom biryani
+- [x] Prawn biryani
+- [x] Fish biryani (¹)
+- [x] Paneer biryani
+- [x] Kolkata biryani (¹)
+- [x] Soya biryani
+
+## 62. South Indian rice (4)
+
+- [x] Ghee rice
+- [x] Capsicum rice
+- [x] Coconut milk rice
+- [x] Raw mango rice
+
+## 63. Drinks (17)
+
+- [x] Haldi doodh
+- [x] Cold coffee
+- [x] Mango shake
+- [x] Banana shake (¹)
+- [x] Chikoo shake (¹)
+- [x] Dates shake
+- [x] Rose lassi (¹)
+- [x] Piyush
+- [x] Mohabbat ka sharbat (¹)
+- [x] Rooh afza milk (¹)
+- [x] Rooh afza sharbat (¹)
+- [x] Fresh lime soda (¹)
+- [x] Ragi malt
+- [x] Hot chocolate
+- [x] Watermelon juice (¹)
+- [x] Sugarcane juice
+- [x] Coconut water
+
+## 64. Mithai and sweets (53)
+
+- [x] Imarti
+- [x] Boondi ladoo
+- [x] Sweet boondi
+- [x] Moong dal ladoo
+- [x] Sunnundalu
+- [x] Malai ladoo
+- [x] Besan barfi
+- [x] Pista barfi
+- [x] Badam barfi
+- [x] Badam katli
+- [x] Chocolate barfi
+- [x] Mango barfi
+- [x] Moong dal barfi (¹)
+- [x] Kaju pista roll
+- [x] Kala jamun
+- [x] Bread gulab jamun
+- [x] Rajbhog (¹)
+- [x] Chhena poda
+- [x] Karachi halwa
+- [x] Badam halwa
+- [x] Beetroot halwa
+- [x] Besan halwa
+- [x] Banana halwa
+- [x] Dates halwa
+- [x] Bread halwa
+- [x] Ashoka halwa
+- [x] Rava kesari
+- [x] Pineapple sheera (¹)
+- [x] Khaja
+- [x] Chandrakala
+- [x] Lavang latika (¹)
+- [x] Adhirasam
+- [x] Narkel naru (¹)
+- [x] Fruit custard
+- [x] Fruit cream
+- [x] Sitaphal basundi
+- [x] Carrot kheer
+- [x] Sabudana kheer
+- [x] Ada pradhaman
+- [x] Moong dal payasam (¹)
+- [x] Paneer kheer
+- [x] Lauki kheer
+- [x] Badam kheer
+- [x] Dharwad peda (¹)
+- [x] Mathura peda (¹)
+- [x] Mawa modak
+- [x] Fried modak
+- [x] Mawa cake
+- [x] Bebinca (¹)
+- [x] Aam papad (¹)
+- [x] Revdi
+- [x] Mukhwas
+- [x] Gulkand
+
+## 65. Maharashtrian (6)
+
+- [x] Tilachi poli (¹)
+- [x] Matki usal
+- [x] Chawli usal (¹)
+- [x] Zunka
+- [x] Shev bhaji (¹)
+- [x] Thecha
+
+## 66. Curries from across India (24)
+
+- [x] Kashmiri dum aloo
+- [x] Lauki yakhni (¹)
+- [x] Veg korma
+- [x] Dalma
+- [x] Sai bhaji (¹)
+- [x] Papad ki sabzi (¹)
+- [x] Egg masala
+- [x] Akuri
+- [x] Egg fry
+- [x] Pepper chicken
+- [x] Andhra chicken curry (¹)
+- [x] Andhra chicken fry (¹)
+- [x] Chicken ghee roast
+- [x] Chicken sukka
+- [x] Chicken cafreal
+- [x] Kerala chicken curry
+- [x] Chicken changezi (¹)
+- [x] Chicken keema
+- [x] Keema masala
+- [x] Laal maas
+- [x] Bhuna gosht (¹)
+- [x] Prawn masala
+- [x] Fish molee
+- [x] Crab curry (¹)
+
+## 67. Sambar, rasam and sides (10)
+
+- [x] Potato roast
+- [x] Paruppu usili (¹)
+- [x] Tomato pachadi (¹)
+- [x] Erissery
+- [x] Olan
+- [x] Parippu curry
+- [x] Tomato pappu
+- [x] Lemon rasam
+- [x] Poondu kuzhambu
+- [x] Poori masala
+
+## 68. Bengali (4)
+
+- [x] Chanar dalna (¹)
+- [x] Beguni (¹)
+- [x] Aloo chop (¹)
+- [x] Vegetable chop (¹)
+
+## 69. South Indian tiffin (26)
+
+- [x] Murukku
+- [x] Thattai
+- [x] Ribbon pakoda
+- [x] Kodubale (¹)
+- [x] Kara boondi
+- [x] Maddur vada
+- [x] Goli baje
+- [x] Mangalore buns
+- [x] Punugulu (¹)
+- [x] Pazham pori (¹)
+- [x] Raw banana bajji
+- [x] Cheese dosa
+- [x] Paneer dosa
+- [x] Set dosa
+- [x] Ragi dosa
+- [x] Podi idli
+- [x] Kanchipuram idli
+- [x] Idli upma
+- [x] Semiya upma
+- [x] Bread upma
+- [x] Rava khichdi
+- [x] Kothu parotta (¹)
+- [x] Chickpea sundal (¹)
+- [x] Unniyappam
+- [x] Vada curry
+- [x] Masala idli
+
+## 70. Street food and chaat (46)
+
+- [x] Dahi kebab
+- [x] Sprouts salad
+- [x] Bread omelette (¹)
+- [x] Egg sandwich (¹)
+- [x] Bun maska
+- [x] Cheese chutney sandwich (¹)
+- [x] Chutney sandwich (¹)
+- [x] Veg mayo sandwich
+- [x] Chicken sandwich (¹)
+- [x] Bread pizza
+- [x] Masala pasta
+- [x] White sauce pasta
+- [x] Khow suey (¹)
+- [x] Tameta na bhajiya (¹)
+- [x] Rusk
+- [x] Khari biscuit
+- [x] Vada pav
+- [x] Masala pav
+- [x] Egg roll
+- [x] Veg frankie
+- [x] Bread roll
+- [x] Veg cutlet
+- [x] Hara bhara kabab
+- [x] Veg puff
+- [x] Egg puff (¹)
+- [x] Paneer puff
+- [x] Chilli cheese toast
+- [x] Masala toast sandwich
+- [x] Cheese masala toast
+- [x] Paneer sandwich
+- [x] Masala corn
+- [x] Masala papad
+- [x] Aloo tikki chaat
+- [x] Mirchi vada
+- [x] Paneer samosa (¹)
+- [x] Keema samosa
+- [x] Masala Maggi
+- [x] Aloo tikki burger
+- [x] Corn cheese balls
+- [x] Chicken pakora
+- [x] Egg pakora
+- [x] Corn pakora
+- [x] Palak pakora
+- [x] Gobi pakora
+- [x] Chicken cutlet
+- [x] Fish cutlet
+
+## 71. Plates (19)
+
+- [x] Misal pav
+- [x] Usal pav
+- [x] Bhurji pav
+- [x] Keema pav
+- [x] Zunka bhakri
+- [x] Pithla bhakri
+- [x] Varan bhaat
+- [x] Idli sambar
+- [x] Vada sambar
+- [x] Idli vada
+- [x] Dosa sambar
+- [x] Sambar rice
+- [x] Rasam rice
+- [x] Puttu kadala
+- [x] Appam stew
+- [x] Parotta kurma
+- [x] Luchi alur dom
+- [x] Machher jhol bhaat
+- [x] South Indian thali
+
+## Looked for and left out (2026-12-26)
+
+- **No page with weights that could be read:** doi maach, macher kalia, bhapa ilish, chapli and galouti kebab, salli boti,
+  kand puri, dal pithi, meetha paan, patishapta, nolen gur sandesh, kheer kadam.
+- **USDA has nothing close to the main ingredient:** ker sangri, bathua, singhara.
+- **Not looked for:** beef and pork dishes, packaged biscuits and soft drinks (scan the barcode for those).

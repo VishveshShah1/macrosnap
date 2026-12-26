@@ -37,9 +37,8 @@ export const DISHES = [
     name: 'Chikki',
     aliases: [
       'sing ni chikki', 'sing chikki', 'singdana chikki', 'shing chikki', 'peanut chikki', 'groundnut chikki',
-      'moongphali chikki', 'gud chikki', 'jaggery peanut chikki', 'peanut brittle', 'tal ni chikki', 'tal chikki',
-      'til chikki', 'sesame chikki', 'ચીક્કી', 'ચિક્કી', 'સિંગની ચીક્કી', 'તલની ચીક્કી', 'चिक्की', 'मूंगफली चिक्की',
-      'तिल चिक्की',
+      'moongphali chikki', 'gud chikki', 'jaggery peanut chikki', 'peanut brittle',
+      'ચીક્કી', 'ચિક્કી', 'સિંગની ચીક્કી', 'चिक्की', 'मूंगफली चिक्की',
     ],
     group: 'Sweets',
     processing: 'processed',

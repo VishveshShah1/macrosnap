@@ -35,7 +35,7 @@ export const DISHES = [
     name: 'Dahi',
     aliases: [
       'dahi homemade', 'homemade dahi', 'homemade curd', 'home made curd', 'ghar nu dahi', 'ghar ka dahi', 'plain dahi',
-      'plain curd', 'indian curd', 'indian yogurt', 'whole milk curd', 'દહીં', 'દહી', 'दही', 'घर का दही',
+      'plain curd', 'curd', 'indian curd', 'indian yogurt', 'whole milk curd', 'દહીં', 'દહી', 'दही', 'घर का दही',
     ],
     group: 'Chutneys, pickles and sides',
     processing: 'whole',
@@ -145,7 +145,7 @@ export const DISHES = [
     id: 'boondi-raita',
     name: 'Boondi raita',
     aliases: [
-      'bundi raita', 'boondi nu raitu', 'boondi raitu', 'bundi nu raitu', 'boondi nu raita', 'boondi ka raita',
+      'raita', 'raitu', 'bundi raita', 'boondi nu raitu', 'boondi raitu', 'bundi nu raitu', 'boondi nu raita', 'boondi ka raita',
       'bundi ka raita', 'boondi curd', 'બુંદી રાઇતું', 'બુંદીનું રાઇતું', 'बूंदी रायता', 'बूंदी का रायता',
     ],
     group: 'Chutneys, pickles and sides',

@@ -254,7 +254,7 @@ export const DISHES = [
     name: 'Maa chole di dal',
     aliases: [
       'maa chole ki dal', 'maah chole di dal', 'maah chole ki dal', 'maa chane di dal', 'maa chane ki dal', 'maa chana dal',
-      'maa di dal', 'maah di dal', 'maa ki dal', 'langar wali dal', 'langar di dal', 'langar dal', 'amritsari dal',
+      'maa di dal', 'maah di dal', 'maa ki dal', 'langar wali dal', 'langar di dal', 'langar dal', 'gurudwara dal', 'ਲੰਗਰ ਦਾਲ', 'लंगर दाल', 'amritsari dal',
       'kaali dal', 'kali dal', 'ਮਾਂਹ ਦੀ ਦਾਲ', 'ਲੰਗਰ ਵਾਲੀ ਦਾਲ', 'माँ चने की दाल', 'माँ की दाल', 'लंगर वाली दाल', 'काली दाल',
       'urad chana dal', 'whole urad and chana dal',
     ],
