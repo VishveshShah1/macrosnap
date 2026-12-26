@@ -444,8 +444,16 @@ opens with Sign in with publik; publik counts signed-in users.
 - App token: `EXPO_PUBLIC_PUBLIK_APP_TOKEN` in the committed `.env`. It is public by design and baked into the bundle at
   build time. **Never put a private key in `.env`**: the file is committed, and every `EXPO_PUBLIC_` value is baked into
   the APK and the web bundle (`settings.ts` reads `EXPO_PUBLIC_USDA_API_KEY`, so a real USDA key there would ship).
+- **publik's install guide pins a commit** (`git checkout <sha>` on publikhq.com/macrosnap/install) and has people press Run
+  in Android Studio. It moves only when publik clears a new GitHub release, so a fix on `main` alone reaches nobody there.
+  On 2026-12-26 it still pinned `695ee7b`, one commit before the token: every such build said "This build has no publik app
+  token". Release only a commit where `e2e/unit/publikBuild.test.js` passes, and check the guide's sha afterwards.
+- `plugins/withStandaloneBuilds.js` puts the JavaScript into debug builds and makes release Android Studio's default:
+  without it, Run gives an app that stays on its logo (no dev server, nothing to load).
+- Raise the version (package.json, package-lock.json, app.json, `APP_VERSION`) with every release. Gradle doesn't rebuild the
+  JavaScript when only `.env` changed, so without a code change an old build folder keeps the old token.
 - Proof: a release build opens on **Sign in with publik** (phones have no `PUBLIK_SELF_TEST`); in a development build,
-  `console.log(await selfTest())` prints `publik self-test: ok macrosnap 1.0.0`. Never print or log a `pk_` key.
+  `console.log(await selfTest())` prints `publik self-test: ok macrosnap 1.0.1`. Never print or log a `pk_` key.
 
 publik's standard block, for reference (MacroSnap does not call publik API):
 

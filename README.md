@@ -73,6 +73,9 @@ the third builds the release version and installs it on the connected phone. A r
 all of its code, so the app keeps working away from your computer. To update, get the new code and
 run the same three commands: your logs stay on the phone.
 
+Prefer Android Studio? Run the first two commands, open the `android` folder in Android Studio and
+press **Run**. From version 1.0.1 that installs an app that works on its own too.
+
 ### 4. Open MacroSnap
 
 1. Tap **Sign in with publik** and sign in. It happens inside the app; no browser opens.
@@ -137,6 +140,8 @@ $0.012 on Opus 5, $0.002 on Haiku 4.5. The model is switchable in Settings.
 |---|---|
 | `adb devices` empty | charge-only cable, or USB mode not set to File transfer |
 | Device shows `unauthorized` | the on-phone debugging prompt was not accepted |
+| "This build has no publik app token" | the code is from before the token was added. Get the latest code (`git checkout main`, then `git pull`) and run the three commands in step 3 again |
+| Stuck on the logo | version 1.0.0 installed with Android Studio's Run: that copy has no code of its own. Get the latest code as above and run the three commands in step 3 |
 | Blank screen, no JS error | a dependency pulled in a Node built-in; check the bundle compiles: `curl "http://localhost:8081/.expo/.virtual-metro-entry.bundle?platform=android&dev=true"` |
 | App shows error screen when away from laptop | it's a debug build; build release |
 | Gradle can't find Java 17 | `JAVA_HOME` points at a JRE or JDK 8 |

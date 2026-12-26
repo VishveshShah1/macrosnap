@@ -10,7 +10,7 @@ import * as SecureStore from "expo-secure-store";
 import { AppState, Platform } from "react-native";
 
 export const APP_SLUG = "macrosnap";
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.0.1";
 /** false: the app calls no model. It still signs in and counts users; it stores no choice. */
 export const USES_AI = false;
 const APP_TOKEN = (process.env.EXPO_PUBLIC_PUBLIK_APP_TOKEN ?? "").trim();
