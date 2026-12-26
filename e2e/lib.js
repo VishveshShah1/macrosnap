@@ -5,10 +5,14 @@ const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
+// Linux is the Claude cloud machine, which comes with Chromium; the others are the usual installed places.
+const LINUX_CHROME = ['/opt/pw-browsers/chromium', '/usr/bin/google-chrome', '/usr/bin/chromium'];
 const CHROME =
   process.platform === 'darwin'
     ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-    : 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+    : process.platform === 'linux'
+      ? LINUX_CHROME.find((f) => fs.existsSync(f)) || LINUX_CHROME[0]
+      : 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const daysAgo = (n) => dayKey(new Date(Date.now() - n * 86400000));
@@ -21,7 +25,9 @@ async function start({ port, name, base = process.argv[2], fakeAi, colorScheme =
   // Chrome refuses site storage when its profile's drive is under ~1% free, which breaks the app's
   // OPFS database. C: on this PC is nearly full, so the throwaway profile lives on D: when it exists.
   const userDataDir = fs.existsSync('D:/') ? fs.mkdtempSync('D:/macrosnap-e2e-') : undefined;
-  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', userDataDir });
+  // The cloud machine runs as root, and Chrome refuses to start as root with its sandbox on.
+  const args = process.platform === 'linux' && process.getuid() === 0 ? ['--no-sandbox'] : [];
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', userDataDir, args });
   const ctx = await browser.createBrowserContext();
   const p = await ctx.newPage();
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
