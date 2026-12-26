@@ -7,7 +7,7 @@ const APP = process.argv[2] || require('path').resolve(__dirname, '../..');
 const ts = require(path.join(APP, 'node_modules', 'typescript'));
 const OUT = path.join(__dirname, 'nbuild');
 fs.mkdirSync(OUT, { recursive: true });
-for (const f of ['voice.ts', 'speech.ts']) {
+for (const f of ['voice.ts', 'speech.ts', 'recognition.ts', 'exercises.ts']) {
   const code = fs.readFileSync(path.join(APP, 'src/lib', f), 'utf8');
   const out = ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } });
   fs.writeFileSync(path.join(OUT, f.replace('.ts', '.js')), out.outputText);
@@ -98,6 +98,18 @@ const recorder = () => {
     await sleep(20);
     ok(a.log[0][0] === 'ready' && JSON.stringify(a.ends()) === JSON.stringify([['end', '80 for 8', 'done']]), 'N1 ready, text, onEnd done', JSON.stringify(a.log));
     ok(live() === 0 && voice.voiceBusy() === null, 'N1 listeners removed, mic free');
+  }
+  // N1b: gym words: the other guesses arrive before the end (the assistant hands them to the planner), and the words acted
+  // on stay the recogniser's first ones, numbers included.
+  for (const opts of [{ single: true, vocabulary: 'gym' }, { single: true, owner: 'assistant', vocabulary: 'gym' }]) {
+    const a = recorder();
+    a.cb.onSample = (s) => a.log.push(['sample', s.alternatives.join('|')]);
+    await voice.startVoice(a.cb, opts);
+    emit('onSpeechStart'); emit('onSpeechResult', { text: 'lock 30 lb for 9 rubs', alternatives: ['log 30 lb for 9 reps', 'log 13 lb for 9 reps'] }); emit('onSpeechEnd');
+    await sleep(20);
+    const kinds = a.log.map((e) => e[0]);
+    ok(kinds.indexOf('sample') !== -1 && kinds.indexOf('sample') < kinds.indexOf('end'), 'N1b other guesses before the end', JSON.stringify(a.log));
+    ok(JSON.stringify(a.ends()) === JSON.stringify([['end', 'lock 30 lb for 9 rubs', 'done']]), 'N1b the first reading is the one used', JSON.stringify(a.ends()));
   }
   // N2: stale events from a replaced session never reach the new one.
   {

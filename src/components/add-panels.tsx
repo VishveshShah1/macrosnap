@@ -29,7 +29,7 @@ export function DescribePanel({ category, day }: { category: MealCategory; day: 
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const voice = useVoiceInput(text, setText);
+  const voice = useVoiceInput(text, setText, undefined, true);
 
   const go = async () => {
     if (!text.trim() || busy) return;
@@ -94,8 +94,7 @@ export function DescribePanel({ category, day }: { category: MealCategory; day: 
       {error ? <Banner tone="danger">{error}</Banner> : null}
       <Button title={busy ? 'Working it out…' : 'Log this'} onPress={go} loading={busy} disabled={!text.trim()} style={{ marginTop: SPACE.md }} />
       <Text style={{ color: t.textFaint, fontSize: 11, marginTop: SPACE.sm, lineHeight: 16 }}>
-        Uses your AI key from Settings. Foods it recognises are matched to USDA lab data for calories, macros and
-        vitamins; you check everything on the next screen before it is logged.
+        Recognized Indian recipes work offline. Other descriptions use your AI key. Review the foods and portions before saving.
       </Text>
     </View>
   );

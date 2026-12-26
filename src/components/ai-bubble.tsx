@@ -45,11 +45,15 @@ export function AiBubble() {
   const live = useRef({ corner, spots });
   live.current = { corner, spots };
 
+  // The saved corner, read at start and again each time the voice sheet closes: a voice "move the bubble to the top
+  // left" (or its Undo) writes it while the bubble is hidden. No saved corner (never moved, or an Undo removed it)
+  // is the default.
   useEffect(() => {
-    kv.get(KEY).then((v) => {
-      if (v === 'tl' || v === 'tr' || v === 'bl' || v === 'br') setCorner(v);
-    });
-  }, []);
+    if (voice.open) return;
+    kv.get(KEY)
+      .then((v) => setCorner(v === 'tl' || v === 'tr' || v === 'bl' || v === 'br' ? v : 'br'))
+      .catch(() => undefined);
+  }, [voice.open]);
   // Keep it pinned to its corner when the corner or screen size changes.
   useEffect(() => {
     Animated.spring(pos, { toValue: spots[corner], useNativeDriver: false, friction: 7 }).start();

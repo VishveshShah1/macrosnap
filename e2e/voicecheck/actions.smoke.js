@@ -46,6 +46,8 @@ const fakes = {
     // Reads hand out copies, as SQLite does (an Undo's "changed since" check must never compare a row with itself).
     getMealById: async (i) => copy(db.meals.find((m) => m.id === i) ?? null),
     getMealsForDay: async (d) => copy(db.meals.filter((m) => m.day === d).sort((a, b) => a.timestamp - b.timestamp)),
+    // Batch 3 (copy_meals by title): a day range, oldest first, as db.ts reads it.
+    getMealsInRange: async (a, b) => copy(db.meals.filter((m) => m.day >= a && m.day <= b).sort((x, y) => x.timestamp - y.timestamp)),
     getWater: async (d) => db.water[d] ?? 0,
     addWater: async (d, delta) => { db.water[d] = Math.max(0, (db.water[d] ?? 0) + delta); return db.water[d]; },
     getWeightRow: async (d) => db.weights[d] ?? null,
@@ -192,10 +194,11 @@ const fakes = {
     restoreSupplementRow: async (r) => { if (db.supps.some((y) => y.id === r.id)) return false; db.supps.push({ id: r.id, name: r.name, serving: r.serving, item: JSON.parse(r.item), daily: r.daily === 1, createdAt: r.created_at }); return true; },
     logSupplement: async (s, day, n) => fakes['./db'].addMeal({ category: 'supplements', title: s.name, items: [{ ...s.item, name: s.name }], source: 'supplement', timestamp: real('logging.ts').timestampForDay(day) }),
   },
-  './reminders': { remindersSupported: true, ensurePermission: async () => db.permission, rescheduleAll: async () => { db.rescheduled++; return 1; } },
+  // Batch 3: ensurePermission counts the times it would show the dialog; notificationsAllowed only reads; sendTest counts.
+  './reminders': { remindersSupported: true, ensurePermission: async () => { db.permissionAsks = (db.permissionAsks ?? 0) + 1; return db.permission; }, notificationsAllowed: async () => db.notifyAllowed ?? true, sendTest: async () => { db.testsSent = (db.testsSent ?? 0) + 1; }, rescheduleAll: async () => { db.rescheduled++; return 1; } },
   './remindersCore': { ...realRem, getReminderPrefs: async () => JSON.parse(JSON.stringify(db.prefs ?? { list: realRem.DEFAULT_REMINDERS, fastEnd: true, glp1Dose: false })), saveReminderPrefs: async (p) => { db.prefs = JSON.parse(JSON.stringify(p)); } },
   './settings': { APPEARANCE_KEY: 'macrosnap.appearance', getHeightUnit: async () => db.heightUnit ?? 'cm' },
-  './kv': { kv: { get: async (k) => db.kv[k] ?? null, set: async (k, v) => { db.kv[k] = v; } } },
+  './kv': { kv: { get: async (k) => db.kv[k] ?? null, set: async (k, v) => { db.kv[k] = v; }, remove: async (k) => { delete db.kv[k]; } } },
   './targets': { getWaterCupMl: async () => db.cup ?? 250, setWaterCupMl: async (ml) => { db.cup = ml; } },
   './theme': { setAppearance: (a) => { db.appearance = a; } },
   './nutrientDb': { loadNutrientDb: async () => ({}) },
@@ -215,6 +218,10 @@ const fakes = {
   },
   './coach': {
     buildContext: async () => 'Left today: 900 kcal, 60 g protein.',
+    // Batch 3 (ask_coach clear): the saved chat, read as copies; a restore refuses a chat that has messages again.
+    getCoachHistory: async () => copy(db.coach ?? []),
+    clearCoachHistory: async () => { db.coach = []; },
+    restoreCoachHistory: async (messages) => { if ((db.coach ?? []).length) return false; db.coach = copy(messages); return true; },
     askCoach: async (p, t, q, opts) => { seen.coach.push(opts && opts.signal); return [{ role: 'user', text: q, at: 1 }, { role: 'assistant', text: 'Your protein is on track.', at: 2 }]; },
     suggestionOptions: async () => {
       const m = new Map();
@@ -224,7 +231,7 @@ const fakes = {
       return m;
     },
   },
-  './gymActions': { executeGymAction: async (a) => ({ ok: true, say: `gym ${a.type}` }), prepareGym: async () => {} },
+  './gymActions': { executeGymAction: async (a) => ({ ok: true, say: `gym ${a.type}` }), prepareGym: async () => {}, exerciseHeard: async (name, all) => require('../../src/lib/gymHearing').resolveExercise(name, all, []) },
   './assistant': { plannerModule: { spokenError: (e) => ({ say: e && e.name === 'AbortError' ? 'That took too long.' : 'Error.', openKeys: false, fatal: false }) } },
   // Batch 2b: Health Connect (the web build's stub answers; the Android path is read in the code review).
   './healthConnect': { availability: async () => 'unavailable', getHcPrefs: async () => ({ enabled: false, lastSync: null, lastSummary: null }), sync: async () => ({ imported: {}, written: {}, summary: '' }) },
@@ -461,6 +468,22 @@ const hhmm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).pa
   ok('severe banner', o.ok && /pancreatitis/.test(o.say), o.say);
   echoSafe('severe say', o.say);
 
+  // Indian food uses the real local recipe parser, without a model or a real log.
+  const mockFood = V['./aiFeatures'].describeMeal;
+  V['./aiFeatures'].describeMeal = real('aiFeatures.ts').describeMeal;
+  const localFood = await run(act('log_food', { text: 'two rotli and a katori of bhindi', meal: 'lunch' }));
+  V['./aiFeatures'].describeMeal = mockFood;
+  const indianItems = localFood.pending?.analysis?.items;
+  ok('voice recipe card preserves serving sizes', indianItems?.length === 2 && indianItems[0].estimated_grams === 51.6 &&
+    indianItems[1].indian?.level === 'normal' && indianItems[1].estimated_grams === 135);
+  const priorCount = db.meals.length;
+  const accepted = await A.confirmPending(localFood.pending, env);
+  ok('voice save includes recipe and micros', db.meals.length === priorCount + 1 &&
+    db.meals.at(-1).items[1].indian.id === 'bhinda-nu-shaak' && db.meals.at(-1).items[1].micros.fiber_g > 0);
+  await accepted.chip.undo();
+  ok('voice recipe Undo', db.meals.length === priorCount);
+  const punjabi = await run(act('log_saved', { name: 'rajmah', meal: 'lunch' }));
+  ok('spoken alias opens a Punjabi card', punjabi.pending?.analysis.items[0].indian?.id === 'rajma');
   // --- food card
   o = await run(act('log_food', { text: 'two eggs and toast', meal: 'breakfast' }));
   ok('food card', o.ok && o.pending && o.pending.kind === 'food' && o.say === 'Two eggs and toast: about 223 calories and 17 grams of protein.', o.say);
@@ -1660,7 +1683,8 @@ const hhmm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).pa
   const realAdd = fakes['./planner'].addPlanEntry;
   let adds = 0;
   V['./planner'].addPlanEntry = async (...args) => { const i = await realAdd(...args); if (++adds === 2) stopper.abort(); return i; };
-  o = await A.executeAction(act('plan_week'), { ...env, profile: { ...env.profile, calorieTarget: 2400, proteinTarget: 150 }, signal: stopper.signal }, null);
+  // Next week (always 7 days), so the abort lands part-way on any weekday: this week has only 2 days left on a Saturday.
+  o = await A.executeAction(act('plan_week', { option: 'next_week' }), { ...env, profile: { ...env.profile, calorieTarget: 2400, proteinTarget: 150 }, signal: stopper.signal }, null);
   V['./planner'].addPlanEntry = realAdd;
   ok('week: an abort part-way takes back what it wrote', !o.ok && o.say === 'That took too long.' && db.plan.length === 0 && adds === 2, `${o.say} plan=${db.plan.length} adds=${adds}`);
 
@@ -1709,6 +1733,466 @@ const hhmm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).pa
   ok('panel: no setter in the env', !o.ok && o.say === B2.panelNoSetter, o.say);
   o = await run(act('health_sync'));
   ok('health sync: the web build says Android only', !o.ok && o.say === B2.hcAndroidOnly, o.say);
+
+  // ================================================================ batch 3, writer A (docs/voice/BATCH3.md section 3)
+  // The executor runs directly, so each action carries what normalisePlan would have kept.
+  {
+    const M3 = require(path.join(LIB, 'assistantActions.ts'));
+    const B3 = ['copySupplement', 'massHow', 'massMenu', 'massNoWeights', 'massTooMuch', 'massTooLittle', 'servingsHow', 'mealChanged', 'removeWhich', 'moveWhere', 'testWeb', 'testOff', 'testSent', 'coachChatEmpty', 'coachCleared', 'bubbleWhich', 'bubbleMoved', 'bubbleThere'];
+    for (const k of B3) {
+      ok(`B3 text ${k} exists`, typeof AT[k] === 'string' && AT[k].length > 0);
+      said(`B3 text ${k}`, AT[k]);
+    }
+    ok('B3: the fixed sentences are statements', B3.every((k) => !AT[k].includes('?')));
+    viewed = today;
+    db.meals = [];
+    db.saved = [];
+    db.recipes = [];
+    const last = () => db.meals.reduce((x, y) => (y.id > x.id ? y : x));
+    let q;
+    let r;
+
+    // --- copy_meals: one earlier entry (a meal- id, or its title over the last 14 days, newest first)
+    const bowlItems = [
+      food('Chicken', 200, 330, { micros: { iron_mg: 1.2, zinc_mg: 2 }, microSource: 'usda', usda_query: 'chicken breast, roasted', usda_parts: [[171477, 200]] }),
+      food('Rice', 180, 310, { sugar_g: 0.1, sodium_mg: 4 }),
+    ];
+    const bowlId = await logged(yday, 12, 30, 'lunch', 'Chicken bowl', bowlItems, { source: 'ai', confidence: 0.7, photoUri: 'file:///bowl.jpg' });
+    const cEnv = turnEnv();
+    let n0 = db.meals.length;
+    o = await runIn(cEnv, act('copy_meals', { targetId: `meal-${bowlId}` }));
+    wrote('copy one by id', o);
+    let copyRow = last();
+    ok('copy one: a new row with the same foods exactly (micros, microSource, usda_query, usda_parts kept)', db.meals.length === n0 + 1 && copyRow.id !== bowlId && JSON.stringify(copyRow.items) === JSON.stringify(bowlItems), JSON.stringify(copyRow));
+    ok('copy one: title, source and confidence kept, no photo, its own slot, today', copyRow.title === 'Chicken bowl' && copyRow.source === 'ai' && copyRow.confidence === 0.7 && copyRow.photoUri === null && copyRow.category === 'lunch' && copyRow.day === today, JSON.stringify(copyRow));
+    ok('copy one: the read-back', o.say === 'Logged Chicken bowl again for lunch today, 640 calories.', o.say);
+    ok("copy one: logSaved's chip", o.chip.kind === 'food' && o.chip.title === 'Logged Chicken bowl' && o.chip.detail === '640 kcal · Lunch', JSON.stringify(o.chip));
+    ok('copy one: keyed in the turn', cEnv.createdThisTurn.has(`meal:${copyRow.id}`) && cEnv.createdThisTurn.size === 1, JSON.stringify([...cEnv.createdThisTurn]));
+    await o.chip.undo();
+    ok('copy one: Undo deletes the copy only', !db.meals.some((m) => m.id === copyRow.id) && !!rowOf(bowlId) && db.meals.length === n0);
+    o = await run(act('copy_meals', { name: 'chicken bowl', meal: 'dinner', day: 'tomorrow' }));
+    wrote('copy one by title', o);
+    copyRow = last();
+    ok('copy one by title: the slot and day said', copyRow.title === 'Chicken bowl' && copyRow.category === 'dinner' && copyRow.day === addDays(today, 1) && o.say === 'Logged Chicken bowl again for dinner tomorrow, 640 calories.' && o.chip.detail === '640 kcal · Dinner · tomorrow', `${o.say} | ${JSON.stringify(o.chip)}`);
+    await o.chip.undo();
+    // Newest first: a title logged on 7 days is matched among its latest entries (bestMatch keeps five).
+    for (let d = 7; d >= 1; d--) await logged(addDays(today, -d), 9, 0, 'breakfast', 'Oat latte', [food('Oat latte', 300 + d, 120 + d)]);
+    o = await run(act('copy_meals', { name: 'oat latte' }));
+    copyRow = last();
+    ok("copy one by title: the latest of a title logged every day (yesterday's)", o.ok && copyRow.items[0].estimated_grams === 301 && copyRow.day === today && o.say === 'Logged Oat latte again for breakfast today, 121 calories.', `${o.say} | ${JSON.stringify(copyRow.items)}`);
+    await o.chip.undo();
+    o = await run(act('copy_meals', { name: 'oat latte', fromDay: addDays(today, -4) }));
+    copyRow = last();
+    ok("copy one by title and from_day: that day's entry", o.ok && copyRow.items[0].estimated_grams === 304 && copyRow.day === today, `${o.say} | ${JSON.stringify(copyRow.items)}`);
+    await o.chip.undo();
+    o = await run(act('copy_meals', { name: 'chicken bowl', fromDay: addDays(today, -3) }));
+    refused('copy one: not on the day said', o, `I can't find chicken bowl logged on ${dayWordFor(addDays(today, -3))}.`);
+    await logged(addDays(today, -20), 18, 0, 'dinner', 'Lentil soup', [food('Lentil soup', 400, 360)]);
+    o = await run(act('copy_meals', { name: 'lentil soup' }));
+    refused('copy one: a title only older than 2 weeks', o, "I can't find lentil soup logged in the last 2 weeks.");
+    o = await run(act('copy_meals', { name: 'lentil soup', fromDay: addDays(today, -20) }));
+    ok('copy one: an older entry by its day', o.ok && last().title === 'Lentil soup' && last().day === today, o.say);
+    await o.chip.undo();
+    // Coordinator's case: no from_day, the entry is today's -> copied (never read as the old "copy a day to itself").
+    await logged(today, 10, 0, 'snack', 'Green tea', [food('Green tea', 250, 2)]);
+    o = await run(act('copy_meals', { name: 'green tea' }));
+    wrote('copy one of today', o);
+    ok('copy one of today: copied again today, no copy-to question', o.say === 'Logged Green tea again for snacks today, 2 calories.' && db.meals.filter((m) => m.title === 'Green tea' && m.day === today).length === 2, o.say);
+    await o.chip.undo();
+    await logged(addDays(today, -2), 13, 0, 'lunch', 'Chicken wrap', [food('Wrap', 200, 450)]);
+    await logged(addDays(today, -2), 19, 0, 'dinner', 'Chicken salad', [food('Salad', 300, 350)]);
+    n0 = db.meals.length;
+    o = await run(act('copy_meals', { name: 'chicken' }));
+    refused('copy one: near titles -> which one', o);
+    ok('copy one: the question names them', /^Which one did you mean: /.test(o.say) && /Chicken wrap/.test(o.say) && /Chicken salad/.test(o.say) && db.meals.length === n0, o.say);
+    const vitD = await logged(yday, 8, 0, 'supplements', 'Vitamin D', [food('Vitamin D', 1, 0, { supplement: {} })], { source: 'supplement' });
+    o = await run(act('copy_meals', { targetId: `meal-${vitD}` }));
+    refused('copy one: a supplement entry by id', o, AT.copySupplement);
+    o = await run(act('copy_meals', { name: 'vitamin d' }));
+    refused('copy one: a supplement entry by title', o, AT.copySupplement);
+    o = await run(act('copy_meals', { targetId: 'meal-99999' }));
+    refused('copy one: an id deleted since', o, AT.alreadyGone);
+    o = await run(act('copy_meals', { targetId: `meal-${bowlId}`, day: addDays(today, 31) }));
+    refused('copy one: too far ahead', o, AT.tooFarAhead);
+    ok('copy one: the refusals wrote nothing', db.meals.length === n0 + 1);
+    // Without a meal- id or a name: the whole-day copy as before (supplements skipped).
+    o = await run(act('copy_meals', { fromDay: 'yesterday' }));
+    ok('copy a day: unchanged', o.ok && o.say === 'Copied 2 meals from yesterday, 761 calories.', o.say);
+    await o.chip.undo();
+
+    // --- log_saved with a weight (saved meals, recipes, recent foods)
+    db.meals = [];
+    db.saved.push({ id: 801, name: 'Overnight oats', items: [food('Oats', 80, 300, { micros: { iron_mg: 2.4 } }), food('Milk', 160, 100)], defaultCategory: 'breakfast', createdAt: 9 });
+    db.recipes.push({ id: 802, name: 'Chili', servings: 4, items: [food('Chili pot', 2000, 2000)], createdAt: 9 });
+    db.saved.push({ id: 803, name: 'Mystery mix', items: [food('Mix', 0, 200)], defaultCategory: 'snack', createdAt: 9 });
+    db.recipes.push({ id: 804, name: 'Stew', servings: 2, items: [food('Stew pot', 0, 900)], createdAt: 9 });
+    const oatsMeal = copy(db.saved.find((s) => s.id === 801));
+    const chiliR = copy(db.recipes.find((x) => x.id === 802));
+    const mEnv = turnEnv();
+    o = await runIn(mEnv, act('log_saved', { name: 'overnight oats', amount: 200, unit: 'g', meal: 'breakfast' }));
+    wrote('mass saved meal', o);
+    let mrow = last();
+    const want1 = oatsMeal.items.map((it) => ({ ...scaleItem(it, 200 / 240), name: `0.83 × ${it.name}` }));
+    const kcal1 = Math.round(sumItems(want1).calories);
+    ok("mass saved meal: every item scaleItem'd by grams ÷ serving grams, logSaved's names for 0.83 servings", JSON.stringify(mrow.items) === JSON.stringify(want1) && mrow.title === 'Overnight oats' && mrow.category === 'breakfast' && mrow.day === today, JSON.stringify(mrow));
+    ok('mass saved meal: read back with the grams', o.say === `Logged 200 grams of Overnight oats to breakfast, ${kcal1} calories.`, o.say);
+    ok("mass saved meal: logSaved's chip, keyed in the turn", o.chip.title === 'Logged Overnight oats' && o.chip.detail === `${kcal1} kcal · Breakfast` && mEnv.createdThisTurn.has(`meal:${mrow.id}`), JSON.stringify(o.chip));
+    await o.chip.undo();
+    ok('mass saved meal: Undo deletes it', !db.meals.some((m) => m.id === mrow.id));
+    o = await run(act('log_saved', { targetId: 'recipe-802', amount: 0.75, unit: 'kg', meal: 'dinner' }));
+    wrote('mass recipe', o);
+    mrow = last();
+    const want2 = chiliR.items.map((it) => scaleItem(it, 750 / 2000));
+    ok('mass recipe: 750 g of a 4-serving 2 kg pot is 1.5 servings, scaled as the Recipes panel scales', mrow.title === 'Chili (1.5 servings)' && JSON.stringify(mrow.items) === JSON.stringify(want2) && JSON.stringify(want2) === JSON.stringify(real('db.ts').scaleRecipe(chiliR, 1.5)), JSON.stringify(mrow));
+    ok('mass recipe: read back', o.say === 'Logged 750 grams of Chili to dinner, 750 calories.', o.say);
+    await o.chip.undo();
+    o = await run(act('log_saved', { targetId: 'recipe-802', amount: 1, unit: 'lb', meal: 'dinner' }));
+    mrow = last();
+    ok('mass recipe in pounds: 454 g is 0.91 servings', o.ok && mrow.title === 'Chili (0.91 servings)' && o.say === `Logged 454 grams of Chili to dinner, ${Math.round(sumItems(mrow.items).calories)} calories.`, `${o.say} | ${mrow.title}`);
+    await o.chip.undo();
+    o = await run(act('log_saved', { targetId: 'recipe-802', amount: 500, unit: 'g', meal: 'dinner' }));
+    ok('mass recipe: one serving keeps the plain title', o.ok && last().title === 'Chili', `${o.say} | ${last().title}`);
+    await o.chip.undo();
+    const banana = food('Banana', 120, 105, { micros: { potassium_mg: 422 } });
+    await logged(yday, 15, 0, 'snack', 'Banana', [banana]);
+    o = await run(act('log_saved', { name: 'banana', option: 'usual', amount: 5, unit: 'oz', meal: 'snack' }));
+    wrote('mass recent food', o);
+    mrow = last();
+    const want3 = [scaleItem(banana, (5 * 28.349523125) / 120)];
+    ok('mass recent food: scaleItem(item, grams ÷ its grams), titled with its name', JSON.stringify(mrow.items) === JSON.stringify(want3) && mrow.title === 'Banana' && mrow.category === 'snack', JSON.stringify(mrow));
+    ok('mass recent food: read back', o.say === `Logged ${Math.round(want3[0].estimated_grams)} grams of Banana to snacks, ${want3[0].calories} calories.` && Math.round(want3[0].estimated_grams) === 142, o.say);
+    await o.chip.undo();
+    n0 = db.meals.length;
+    o = await run(act('log_saved', { name: "mcdonald's big mac", amount: 200, unit: 'g' }));
+    refused('mass: a menu item', o, AT.massMenu);
+    o = await run(act('log_saved', { targetId: 'saved-803', amount: 100, unit: 'g' }));
+    refused('mass: a saved meal with no weights', o, AT.massNoWeights);
+    o = await run(act('log_saved', { targetId: 'recipe-804', amount: 100, unit: 'g' }));
+    refused('mass: a recipe with no weights', o, AT.massNoWeights);
+    o = await run(act('log_saved', { targetId: 'saved-801', amount: 5, unit: 'kg' }));
+    refused('mass: over 20 servings', o, AT.massTooMuch);
+    o = await run(act('log_saved', { targetId: 'saved-801', amount: 10, unit: 'g' }));
+    refused('mass: under a twentieth of a serving', o, AT.massTooLittle);
+    o = await run(act('log_saved', { targetId: 'saved-801', amount: null, unit: 'g' }));
+    refused('mass: no number', o, AT.massHow);
+    ok('mass: the refusals logged nothing', db.meals.length === n0);
+
+    // --- edit_meal option servings
+    db.meals = [];
+    await run(act('log_saved', { targetId: 'recipe-802', amount: 1.5, meal: 'dinner' }));
+    const chiliId = last().id;
+    let before = rowOf(chiliId);
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${chiliId}`, amount: 2 }));
+    wrote('servings recipe', o);
+    let srow = rowOf(chiliId);
+    ok('servings recipe: 1.5 -> 2 scales every item by 2 ÷ 1.5 (id, slot, time kept) and relabels the title', srow.title === 'Chili (2 servings)' && JSON.stringify(srow.items) === JSON.stringify(before.items.map((it) => scaleItem(it, 2 / 1.5))) && srow.category === before.category && srow.timestamp === before.timestamp, JSON.stringify(srow));
+    ok('servings recipe: read back', o.say === 'Chili is now 2 servings, 1000 calories.' && Math.round(srow.totals.calories) === 1000, o.say);
+    ok('servings recipe: the chip', o.chip.kind === 'food' && o.chip.title === 'Changed Chili (1.5 servings)' && o.chip.detail === '1.5 → 2 servings · 1000 kcal', JSON.stringify(o.chip));
+    ok('servings: Undo restores the exact old entry -> true', (await o.chip.undo()) === true && sameCols(rowOf(chiliId), before, MEAL_FIELDS), JSON.stringify(rowOf(chiliId)));
+    ok('servings: Undo again finds it changed since -> false', (await o.chip.undo()) === false && sameCols(rowOf(chiliId), before, MEAL_FIELDS));
+    await run(act('log_saved', { targetId: 'saved-801', meal: 'breakfast' }));
+    const oatsId = last().id;
+    before = rowOf(oatsId);
+    o = await run(act('edit_meal', { option: 'servings', name: 'overnight oats', amount: 2 }));
+    wrote('servings saved meal', o);
+    srow = rowOf(oatsId);
+    ok("servings saved meal by title: 1 -> 2, items scaled and named as logSaved names 2 servings", JSON.stringify(srow.items) === JSON.stringify(before.items.map((it) => ({ ...scaleItem(it, 2), name: `2 × ${it.name}` }))) && srow.title === 'Overnight oats', JSON.stringify(srow.items));
+    ok('servings saved meal: read back', o.say === 'Overnight oats is now 2 servings, 800 calories.', o.say);
+    const s2 = await run(act('edit_meal', { option: 'servings', targetId: `meal-${oatsId}`, amount: 1 }));
+    srow = rowOf(oatsId);
+    ok('servings saved meal: 2 -> 1 reads the 2 back from the names and returns the plain names', s2.ok && s2.say === 'Overnight oats is now 1 serving, 400 calories.' && JSON.stringify(srow.items) === JSON.stringify(before.items), `${s2.say} | ${JSON.stringify(srow.items)}`);
+    ok('servings: Undo after a later change -> false, the later change kept', (await o.chip.undo()) === false && JSON.stringify(rowOf(oatsId).items) === JSON.stringify(before.items));
+    ok("servings: the later change's Undo still works", (await s2.chip.undo()) === true && rowOf(oatsId).items[0].name === '2 × Oats');
+    await run(act('log_saved', { targetId: 'saved-801', amount: 200, unit: 'g', meal: 'snack' }));
+    const massId = last().id;
+    before = rowOf(massId);
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${massId}`, amount: 2 }));
+    srow = rowOf(massId);
+    ok('servings after a weight: the 0.83 its names say is the current servings (not 1)', o.ok && JSON.stringify(srow.items) === JSON.stringify(before.items.map((it) => ({ ...scaleItem(it, 2 / 0.83), name: it.name.replace('0.83 × ', '2 × ') }))) && o.chip.detail.startsWith('0.83 → 2 servings'), `${o.say} | ${JSON.stringify(srow.items)}`);
+    const pastaItems = [food('Pasta', 250, 390), food('Sauce', 150, 120)];
+    const pastaId = await logged(today, 19, 30, 'dinner', 'Pasta night', pastaItems);
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${pastaId}`, amount: 1.5 }));
+    srow = rowOf(pastaId);
+    ok('servings with no saved meal or recipe of that name: counted as 1, the title and names kept', o.ok && srow.title === 'Pasta night' && JSON.stringify(srow.items) === JSON.stringify(pastaItems.map((it) => scaleItem(it, 1.5))) && o.say === `Pasta night is now 1.5 servings, ${Math.round(srow.totals.calories)} calories.` && o.chip.detail === `1 → 1.5 servings · ${Math.round(srow.totals.calories)} kcal`, `${o.say} | ${JSON.stringify(o.chip)}`);
+    await o.chip.undo();
+    const oddId = await logged(today, 7, 0, 'breakfast', 'Overnight oats', [food('Oats', 100, 375), food('Milk', 170, 106)]);
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${oddId}`, amount: 2 }));
+    srow = rowOf(oddId);
+    ok('servings when the grams fit no count of servings within 3%: counted as 1, names kept', o.ok && srow.items.map((i) => i.name).join() === 'Oats,Milk' && srow.items[0].estimated_grams === 200 && o.chip.detail.startsWith('1 → 2 servings'), `${o.say} | ${JSON.stringify(srow.items)}`);
+    await o.chip.undo();
+    // A recent food or menu item logged at 2 servings: logRecent's "2 × Oats" (its item keeps the bare name).
+    const twoId = await logged(today, 8, 30, 'breakfast', '2 × Oats', [food('Oats', 80, 300)]);
+    const twoBefore = rowOf(twoId);
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${twoId}`, amount: 3 }));
+    wrote('servings 2 × Oats', o);
+    srow = rowOf(twoId);
+    ok('servings of a "2 × Oats" entry: 2 -> 3 scales by 3 ÷ 2 (not 3), the title says 3, the item name stays', o.ok && srow.title === '3 × Oats' && JSON.stringify(srow.items) === JSON.stringify(twoBefore.items.map((it) => scaleItem(it, 3 / 2))) && srow.items[0].estimated_grams === 120 && srow.items[0].name === 'Oats', JSON.stringify(srow));
+    ok('servings of a "2 × Oats" entry: the bare name read back, and the chip', o.say === 'Oats is now 3 servings, 450 calories.' && o.chip.title === 'Changed 2 × Oats' && o.chip.detail === '2 → 3 servings · 450 kcal', `${o.say} | ${JSON.stringify(o.chip)}`);
+    const twoTo1 = await run(act('edit_meal', { option: 'servings', targetId: `meal-${twoId}`, amount: 1 }));
+    srow = rowOf(twoId);
+    ok('servings of a "3 × Oats" entry: 3 -> 1 drops the count from the title', twoTo1.ok && srow.title === 'Oats' && srow.items[0].estimated_grams === 40 && twoTo1.say === 'Oats is now 1 serving, 150 calories.', `${twoTo1.say} | ${JSON.stringify(srow)}`);
+    ok('servings: the later Undo puts "3 × Oats" back', (await twoTo1.chip.undo()) === true && rowOf(twoId).title === '3 × Oats');
+    ok('servings: then the first Undo puts the exact "2 × Oats" entry back', (await o.chip.undo()) === true && sameCols(rowOf(twoId), twoBefore, MEAL_FIELDS), JSON.stringify(rowOf(twoId)));
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${twoId}`, amount: 2 }));
+    refused('servings: a "2 × Oats" entry is 2 already', o, 'Oats is logged as 2 servings already.');
+    // logSaved's labels whose recipe or saved meal is gone (deleted or renamed since): the labels still give the count.
+    const soupItems = [food('Lentil soup', 450, 300)];
+    const soupId = await logged(today, 12, 0, 'lunch', 'Lentil soup (1.5 servings)', soupItems);
+    const soupBefore = rowOf(soupId);
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${soupId}`, amount: 3 }));
+    wrote('servings, recipe gone', o);
+    srow = rowOf(soupId);
+    ok('servings when its recipe is gone: 1.5 (the title says) -> 3 scales by 2, the title says 3', srow.title === 'Lentil soup (3 servings)' && JSON.stringify(srow.items) === JSON.stringify(soupItems.map((it) => scaleItem(it, 2))) && o.say === `Lentil soup is now 3 servings, ${Math.round(srow.totals.calories)} calories.` && o.chip.detail.startsWith('1.5 → 3 servings'), `${o.say} | ${JSON.stringify(srow)}`);
+    ok('servings, recipe gone: Undo puts the exact entry back', (await o.chip.undo()) === true && sameCols(rowOf(soupId), soupBefore, MEAL_FIELDS));
+    const wrapItems = [food('2 × Tortilla', 120, 360), food('2 × Tuna', 100, 200)];
+    const wrapId = await logged(today, 13, 0, 'lunch', 'Tuna wrap', wrapItems);
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${wrapId}`, amount: 1 }));
+    wrote('servings, saved meal gone', o);
+    srow = rowOf(wrapId);
+    ok('servings when its saved meal is gone: 2 (the names say) -> 1 halves, the plain names back', srow.title === 'Tuna wrap' && JSON.stringify(srow.items) === JSON.stringify(wrapItems.map((it) => ({ ...scaleItem(it, 0.5), name: it.name.replace('2 × ', '') }))) && o.say === 'Tuna wrap is now 1 serving, 280 calories.' && o.chip.detail.startsWith('2 → 1 servings'), `${o.say} | ${JSON.stringify(srow)}`);
+    await o.chip.undo();
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${chiliId}`, amount: 1.5 }));
+    refused('servings: the count it has', o, 'Chili is logged as 1.5 servings already.');
+    for (const [label, over] of [['no number', { amount: null }], ['over 10', { amount: 12 }], ['under a quarter', { amount: 0.2 }], ['a mass unit', { amount: 200, unit: 'g' }]]) {
+      o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${chiliId}`, ...over }));
+      refused(`servings: ${label}`, o, AT.servingsHow);
+    }
+    const fishId = await logged(today, 8, 0, 'supplements', 'Fish oil', [food('Fish oil', 2, 18, { supplement: {} })], { source: 'supplement' });
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${fishId}`, amount: 2 }));
+    refused('servings: a supplement entry', o, AT.editSupplement);
+    o = await run(act('edit_meal', { option: 'servings', targetId: 'meal-99999', amount: 2 }));
+    refused('servings: a meal deleted since', o, AT.alreadyGone);
+    before = rowOf(chiliId);
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${chiliId}`, amount: 3, meal: 'lunch', day: 'yesterday', time: '08:00' }));
+    srow = rowOf(chiliId);
+    ok('servings: meal, day and time are ignored (never a move)', o.ok && srow.category === before.category && srow.day === before.day && srow.timestamp === before.timestamp && srow.title === 'Chili (3 servings)', JSON.stringify(srow));
+    await o.chip.undo();
+    const okChili = await logged(today, 20, 0, 'dinner', 'Okay chili', [food('Chili', 300, 330)]);
+    o = await run(act('edit_meal', { option: 'servings', targetId: `meal-${okChili}`, amount: 2 }));
+    ok('servings: an awkward title is read out safely, the chip keeps it', o.ok && o.say === `chili is now 2 servings, ${Math.round(rowOf(okChili).totals.calories)} calories.` && o.chip.title === 'Changed Okay chili', o.say);
+    said('servings awkward', o.say);
+
+    // --- edit_meal option remove_item (asks first)
+    db.meals = [];
+    const eggs = food('Eggs', 100, 143, { micros: { choline_mg: 147 } });
+    const toast = food('Toast', 32, 80);
+    const coffee = food('Coffee', 250, 5);
+    const plateTs = at(today, 8, 5, 30) + 7;
+    const plateId = await fakes['./db'].addMeal({ category: 'breakfast', title: 'Breakfast plate', items: [eggs, toast, coffee], source: 'ai', confidence: 0.8, photoUri: 'file:///plate.jpg', timestamp: plateTs });
+    const plate0 = rowOf(plateId);
+    o = await run(act('edit_meal', { option: 'remove_item', targetId: `meal-${plateId}`, text: 'toast', meal: 'dinner', day: 'tomorrow' }));
+    q = question('remove item', o);
+    ok('remove item: the question', q === 'Take Toast out of Breakfast plate, today?', q);
+    ok('remove item: nothing written before the yes', sameCols(rowOf(plateId), plate0, MEAL_FIELDS));
+    r = await A.confirmPending(o.pending, env);
+    outcome('remove item yes', r, true);
+    let prow = rowOf(plateId);
+    ok('remove item: the entry without that food; slot, day and time kept (meal/day said are ignored)', JSON.stringify(prow.items) === JSON.stringify([eggs, coffee]) && prow.title === 'Breakfast plate' && prow.category === 'breakfast' && prow.timestamp === plateTs && prow.day === today, JSON.stringify(prow));
+    ok('remove item: the read-back', r.say === `Removed Toast from Breakfast plate. It's ${Math.round(prow.totals.calories)} calories now.`, r.say);
+    ok('remove item: a "Removed" chip (the controller treats it as a delete)', r.chip.kind === 'food' && r.chip.title === 'Removed Toast from Breakfast plate' && r.chip.detail === `${Math.round(prow.totals.calories)} kcal · Breakfast`, JSON.stringify(r.chip));
+    said('remove item chip title', r.chip.title);
+    ok('remove item: Undo restores the exact old entry -> true', (await r.chip.undo()) === true && sameCols(rowOf(plateId), plate0, MEAL_FIELDS), JSON.stringify(rowOf(plateId)));
+    ok('remove item: Undo again -> false', (await r.chip.undo()) === false && sameCols(rowOf(plateId), plate0, MEAL_FIELDS));
+    o = await run(act('edit_meal', { option: 'remove_item', targetId: `meal-${plateId}`, text: 'coffee' }));
+    question('remove item 2', o);
+    ok('remove item: a no changes nothing', A.cancelPending(o.pending).clearPending === true && sameCols(rowOf(plateId), plate0, MEAL_FIELDS));
+    db.meals.find((m) => m.id === plateId).items[0].estimated_grams = 150; // edited on the screen since
+    const edited = rowOf(plateId);
+    r = await A.confirmPending(o.pending, env);
+    outcome('remove item after an edit', r, false);
+    ok('remove item: a meal changed since the question is left', r.ok === false && r.say === AT.mealChanged && !r.chip && sameCols(rowOf(plateId), edited, MEAL_FIELDS), JSON.stringify(r));
+    db.meals.find((m) => m.id === plateId).items[0].estimated_grams = 100;
+    o = await run(act('edit_meal', { option: 'remove_item', targetId: `meal-${plateId}`, text: 'coffee' }));
+    db.meals = db.meals.filter((m) => m.id !== plateId);
+    r = await A.confirmPending(o.pending, env);
+    outcome('remove item after a delete', r, false);
+    ok('remove item: a meal deleted since the question', r.say === AT.alreadyGone && !db.meals.some((m) => m.id === plateId));
+    await fakes['./db'].restoreMeal(plate0);
+    const coffeeOnly = await logged(today, 10, 0, 'snack', 'Coffee', [coffee]);
+    o = await run(act('edit_meal', { option: 'remove_item', targetId: `meal-${coffeeOnly}`, text: 'coffee' }));
+    refused('remove item: the only food', o, "It's the only food in Coffee. To take it out, delete the whole meal.");
+    const ricePlate = await logged(today, 13, 0, 'lunch', 'Rice plate', [food('Brown rice', 150, 170), food('White rice', 150, 195), food('Beans', 100, 120)]);
+    o = await run(act('edit_meal', { option: 'remove_item', targetId: `meal-${ricePlate}`, text: 'rice' }));
+    refused('remove item: an unclear food -> the statement', o, 'That could be Brown rice or White rice in Rice plate. Say which one to take out, like take Brown rice out of Rice plate.');
+    o = await run(act('edit_meal', { option: 'remove_item', targetId: `meal-${ricePlate}`, text: 'quinoa' }));
+    refused('remove item: a food not in the meal', o, "I can't find quinoa in Rice plate.");
+    o = await run(act('edit_meal', { option: 'remove_item', targetId: `meal-${ricePlate}` }));
+    refused('remove item: no food named', o, AT.removeWhich);
+    o = await run(act('edit_meal', { option: 'remove_item', text: 'beans' }));
+    q = question('remove item by the food alone', o);
+    ok('remove item: the meal found by the food in it', q === 'Take Beans out of Rice plate, today?', q);
+    A.cancelPending(o.pending);
+    await logged(yday, 8, 0, 'breakfast', 'Bagel plate', [food('Bagel', 100, 250), food('Cream cheese', 30, 100)]);
+    o = await run(act('edit_meal', { option: 'remove_item', name: 'bagel plate', fromDay: 'yesterday', text: 'cream cheese' }));
+    q = question('remove item yesterday', o);
+    ok('remove item: the day words for another day', q === 'Take Cream cheese out of Bagel plate, yesterday?', q);
+    const stackId = await logged(today, 8, 1, 'breakfast', 'Stack', [food('Creatine', 5, 0, { supplement: {} }), food('Water', 250, 0)]);
+    o = await run(act('edit_meal', { option: 'remove_item', targetId: `meal-${stackId}`, text: 'water' }));
+    refused('remove item: an entry with a supplement in it', o, AT.editSupplement);
+
+    // --- edit_meal option move_item
+    db.meals = [];
+    const mvId = await fakes['./db'].addMeal({ category: 'breakfast', title: 'Breakfast plate', items: [eggs, toast, coffee], source: 'ai', confidence: 0.8, photoUri: 'file:///plate.jpg', timestamp: plateTs });
+    const mv0 = rowOf(mvId);
+    const vEnv = turnEnv();
+    o = await runIn(vEnv, act('edit_meal', { option: 'move_item', targetId: `meal-${mvId}`, text: 'coffee', meal: 'snack' }));
+    wrote('move item', o);
+    let moved = last();
+    const rest = rowOf(mvId);
+    ok('move item: a new entry with that one food, titled with its name, same source and confidence, no photo, the clock kept', moved.id !== mvId && moved.title === 'Coffee' && JSON.stringify(moved.items) === JSON.stringify([coffee]) && moved.source === 'ai' && moved.confidence === 0.8 && moved.photoUri === null && moved.category === 'snack' && moved.timestamp === plateTs && moved.day === today, JSON.stringify(moved));
+    ok('move item: the old entry without it, everything else kept', JSON.stringify(rest.items) === JSON.stringify([eggs, toast]) && rest.title === 'Breakfast plate' && rest.category === 'breakfast' && rest.timestamp === plateTs && rest.photoUri === 'file:///plate.jpg', JSON.stringify(rest));
+    ok('move item: the read-back', o.say === 'Moved Coffee to snacks.', o.say);
+    ok('move item: the chip', o.chip.kind === 'food' && o.chip.title === 'Moved Coffee' && o.chip.detail === '5 kcal · Snacks', JSON.stringify(o.chip));
+    ok('move item: the new entry keyed in the turn', vEnv.createdThisTurn.has(`meal:${moved.id}`) && vEnv.createdThisTurn.size === 1, JSON.stringify([...vEnv.createdThisTurn]));
+    ok('move item: Undo deletes the new entry and restores the old one exactly -> true', (await o.chip.undo()) === true && !db.meals.some((m) => m.id === moved.id) && sameCols(rowOf(mvId), mv0, MEAL_FIELDS), JSON.stringify(db.meals));
+    ok('move item: Undo again -> false', (await o.chip.undo()) === false && db.meals.length === 1);
+    o = await run(act('edit_meal', { option: 'move_item', targetId: `meal-${mvId}`, text: 'toast', day: 'yesterday' }));
+    wrote('move item to a day', o);
+    moved = last();
+    ok('move item to yesterday: the clock kept to the millisecond, its own slot', moved.day === yday && moved.timestamp === at(yday, 8, 5, 30) + 7 && moved.category === 'breakfast' && o.say === 'Moved Toast to yesterday.' && o.chip.detail === '80 kcal · Breakfast · yesterday 8:05 am', `${o.say} | ${JSON.stringify(o.chip)} | ${JSON.stringify(moved)}`);
+    db.meals.find((m) => m.id === moved.id).category = 'lunch'; // moved again on the screen since
+    ok('move item: Undo after the new entry changed -> false, both kept', (await o.chip.undo()) === false && db.meals.some((m) => m.id === moved.id) && rowOf(mvId).items.length === 2);
+    db.meals = db.meals.filter((m) => m.id !== moved.id);
+    await fakes['./db'].restoreMealFields(mv0);
+    o = await run(act('edit_meal', { option: 'move_item', targetId: `meal-${mvId}`, text: 'eggs', time: '10:30' }));
+    moved = last();
+    ok('move item to a time', o.ok && moved.timestamp === at(today, 10, 30) && moved.category === 'breakfast' && o.say === 'Moved Eggs to 10:30 am.', `${o.say} | ${JSON.stringify(moved)}`);
+    db.meals.find((m) => m.id === mvId).title = 'Toast and coffee'; // renamed since
+    ok('move item: Undo after the old entry changed -> false, both kept', (await o.chip.undo()) === false && db.meals.some((m) => m.id === moved.id) && rowOf(mvId).title === 'Toast and coffee');
+    db.meals = db.meals.filter((m) => m.id !== moved.id);
+    await fakes['./db'].restoreMealFields(mv0);
+    o = await run(act('edit_meal', { option: 'move_item', targetId: `meal-${mvId}`, text: 'coffee', meal: 'dinner', day: 'yesterday', time: '19:00' }));
+    moved = last();
+    ok('move item: slot, day and time together', o.ok && o.say === 'Moved Coffee to dinner yesterday at 7 pm.' && moved.category === 'dinner' && moved.timestamp === at(yday, 19, 0), `${o.say} | ${JSON.stringify(moved)}`);
+    await o.chip.undo();
+    ok('move item: back as it was', db.meals.length === 1 && sameCols(rowOf(mvId), mv0, MEAL_FIELDS));
+    o = await run(act('edit_meal', { option: 'move_item', targetId: `meal-${mvId}`, text: 'coffee', meal: 'breakfast' }));
+    refused('move item: where it is already', o, "That's where Coffee is logged already.");
+    o = await run(act('edit_meal', { option: 'move_item', targetId: `meal-${mvId}`, text: 'coffee' }));
+    refused('move item: no place said', o, AT.moveWhere);
+    o = await run(act('edit_meal', { option: 'move_item', targetId: `meal-${mvId}`, meal: 'snack' }));
+    refused('move item: no food said', o, AT.moveWhere);
+    o = await run(act('edit_meal', { option: 'move_item', targetId: `meal-${mvId}`, text: 'coffee', day: 'in 40 days' }));
+    refused('move item: a day that cannot be read', o, AT.whichDay);
+    const rp2 = await logged(today, 13, 0, 'lunch', 'Rice plate', [food('Brown rice', 150, 170), food('White rice', 150, 195), food('Beans', 100, 120)]);
+    o = await run(act('edit_meal', { option: 'move_item', targetId: `meal-${rp2}`, text: 'rice', meal: 'dinner' }));
+    refused('move item: an unclear food -> the statement', o, 'That could be Brown rice or White rice in Rice plate. Say which one and where it goes, like move Brown rice to snacks.');
+    o = await run(act('edit_meal', { option: 'move_item', text: 'beans', meal: 'dinner' }));
+    ok('move item: the meal found by the food in it', o.ok && o.say === 'Moved Beans to dinner.' && rowOf(rp2).items.length === 2, o.say);
+    await o.chip.undo();
+    const latteOnly = await logged(today, 15, 0, 'snack', 'Latte', [food('Latte', 350, 190)]);
+    o = await run(act('edit_meal', { option: 'move_item', targetId: `meal-${latteOnly}`, text: 'latte', meal: 'breakfast' }));
+    wrote('move item, the only food', o);
+    ok("move item, the only food: the whole entry moves (same id), as edit_meal's move", o.say === 'Moved Latte to breakfast.' && rowOf(latteOnly).category === 'breakfast' && o.chip.title === 'Changed Latte' && db.meals.filter((m) => m.title === 'Latte').length === 1, `${o.say} | ${JSON.stringify(o.chip)}`);
+    ok('move item, the only food: its Undo', (await o.chip.undo()) === true && rowOf(latteOnly).category === 'snack');
+    const stack2 = await logged(today, 8, 1, 'breakfast', 'Stack', [food('Creatine', 5, 0, { supplement: {} }), food('Water', 250, 0)]);
+    o = await run(act('edit_meal', { option: 'move_item', targetId: `meal-${stack2}`, text: 'water', meal: 'snack' }));
+    refused('move item: an entry with a supplement in it', o, AT.editSupplement);
+
+    // --- the new "which food" statements: exported, statements, names made speakable
+    ok('B3: which-food builders exported', typeof M3.removeFoodChoice === 'function' && typeof M3.moveFoodChoice === 'function');
+    let wf = M3.removeFoodChoice(['Okay oats', 'Right bowl', 'Toast'], 'Okay breakfast');
+    ok('removeFoodChoice: awkward names made speakable', wf === 'That could be oats, bowl or Toast in breakfast. Say which one to take out, like take oats out of breakfast.', wf);
+    said('removeFoodChoice awkward', wf);
+    wf = M3.removeFoodChoice(['Okay', 'Yes'], 'Lunch');
+    ok('removeFoodChoice: nothing speakable -> removeWhich', wf === AT.removeWhich, wf);
+    wf = M3.moveFoodChoice(['Okay oats', 'Toast'], 'Breakfast');
+    ok('moveFoodChoice', wf === 'That could be oats or Toast in Breakfast. Say which one and where it goes, like move oats to snacks.', wf);
+    said('moveFoodChoice', wf);
+
+    // --- open_screen export_* (and the new report and nutrients screens)
+    o = await run(act('open_screen', { screen: 'export_diary', amount: 30 }));
+    ok('export: the diary for 30 days', o.ok && o.navigate === '/export?kind=diary&days=30' && o.chip.kind === 'open' && o.chip.title === 'Opened Food diary CSV' && o.chip.detail === 'Last 30 days' && o.chip.openHref === '/export?kind=diary&days=30' && !o.chip.undo && !o.handOff, JSON.stringify(o));
+    o = await run(act('open_screen', { screen: 'export_doctor_pdf' }));
+    ok('export: no range, no days param', o.ok && o.navigate === '/export?kind=doctor-pdf' && o.chip.title === 'Opened Health summary PDF' && o.chip.detail === undefined, JSON.stringify(o));
+    o = await run(act('open_screen', { screen: 'export_workouts', amount: 45 }));
+    ok('export: a range the screen lacks is left off (normalisePlan makes it 30 first)', o.ok && o.navigate === '/export?kind=workouts' && o.chip.detail === undefined, JSON.stringify(o));
+    o = await run(act('open_screen', { screen: 'export_health', amount: 365 }));
+    ok('export: a year', o.ok && o.navigate === '/export?kind=health&days=365' && o.chip.detail === 'Last 365 days', JSON.stringify(o));
+    o = await run(act('open_screen', { screen: 'report_30' }));
+    ok('report_30 opens the 30-day report', o.ok && o.navigate === '/report?range=30' && o.chip.title === 'Opened Report, 30 days', JSON.stringify(o));
+    o = await run(act('open_screen', { screen: 'nutrients_minerals' }));
+    ok('nutrients_minerals opens the minerals', o.ok && o.navigate === '/nutrients?group=minerals' && o.chip.title === 'Opened Minerals', JSON.stringify(o));
+
+    // --- set_reminder option test
+    db.permissionAsks = 0;
+    db.testsSent = 0;
+    const prefs0 = JSON.stringify(db.prefs);
+    V['./reminders'].remindersSupported = false;
+    o = await run(act('set_reminder', { option: 'test' }));
+    V['./reminders'].remindersSupported = true;
+    refused('test notification on the web', o, AT.testWeb);
+    db.notifyAllowed = false;
+    o = await run(act('set_reminder', { option: 'test' }));
+    ok('test notification: permission off -> said, an Open chip to Reminders, never asked', o.ok === false && o.say === AT.testOff && !!o.chip && o.chip.kind === 'open' && o.chip.title === 'Reminders' && o.chip.openHref === '/reminders' && !o.chip.undo && !o.changed && db.permissionAsks === 0 && db.testsSent === 0, JSON.stringify(o));
+    said('test notification off', o.say);
+    db.notifyAllowed = true;
+    o = await run(act('set_reminder', { option: 'test', name: 'water', time: '08:00' }));
+    ok('test notification: sent, no Undo, no reminder touched', o.ok && o.say === AT.testSent && o.chip.title === 'Test notification sent' && !o.chip.undo && db.testsSent === 1 && db.permissionAsks === 0 && JSON.stringify(db.prefs) === prefs0, JSON.stringify(o));
+    said('test notification chip', o.chip.title);
+
+    // --- ask_coach option clear (asks first)
+    const msgs = Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', text: `Message ${i + 1}`, at: 1000 + i }));
+    const coachCalls = seen.coach.length;
+    db.coach = [];
+    o = await run(act('ask_coach', { option: 'clear', text: '' }));
+    ok('coach clear: an empty chat is said, nothing asked', o.ok && o.say === AT.coachChatEmpty && !o.pending && !o.chip && !o.changed, JSON.stringify(o));
+    db.coach = copy(msgs);
+    o = await run(act('ask_coach', { option: 'clear', text: '' }));
+    q = question('coach clear', o);
+    ok('coach clear: the question counts the messages', q === 'Clear all 12 messages in the coach chat?' && db.coach.length === 12, q);
+    ok('coach clear: a no keeps them', A.cancelPending(o.pending).clearPending === true && db.coach.length === 12);
+    r = await A.confirmPending(o.pending, env);
+    outcome('coach clear yes', r, true);
+    ok('coach clear: emptied, with the chip', db.coach.length === 0 && r.ok && r.say === AT.coachCleared && r.chip.kind === 'settings' && r.chip.title === 'Cleared the coach chat' && r.chip.detail === '12 messages', JSON.stringify(r));
+    said('coach clear chip', r.chip.title);
+    ok('coach clear: Undo puts the messages back exactly -> true', (await r.chip.undo()) === true && JSON.stringify(db.coach) === JSON.stringify(msgs));
+    ok('coach clear: Undo again (the chat has messages) -> false', (await r.chip.undo()) === false && db.coach.length === 12);
+    o = await run(act('ask_coach', { option: 'clear', text: '' }));
+    r = await A.confirmPending(o.pending, env);
+    db.coach.push({ role: 'user', text: 'New question', at: 5000 });
+    ok('coach clear: Undo after a new message -> false, the new message kept', (await r.chip.undo()) === false && db.coach.length === 1 && db.coach[0].text === 'New question');
+    db.coach = [copy(msgs[0])];
+    o = await run(act('ask_coach', { option: 'clear', text: '' }));
+    q = question('coach clear one', o);
+    ok('coach clear: one message', q === 'Clear the one message in the coach chat?', q);
+    db.coach.push(copy(msgs[1]));
+    r = await A.confirmPending(o.pending, env);
+    ok('coach clear: what the chat holds at the yes goes, and comes back with Undo', r.ok && db.coach.length === 0 && r.chip.detail === '2 messages' && (await r.chip.undo()) === true && db.coach.length === 2, JSON.stringify(r));
+    o = await run(act('ask_coach', { option: 'clear', text: '' }));
+    db.coach = [];
+    r = await A.confirmPending(o.pending, env);
+    outcome('coach clear after the screen emptied it', r, false);
+    ok('coach clear: emptied since -> said, no chip', r.say === AT.coachChatEmpty && !r.chip, JSON.stringify(r));
+    ok('coach clear: the coach was never asked', seen.coach.length === coachCalls);
+
+    // --- set_appearance bubble_*
+    const BK = 'macrosnap.aiCorner';
+    delete db.kv[BK];
+    const appearance0 = db.kv['macrosnap.appearance'];
+    const theme0 = db.appearance;
+    o = await run(act('set_appearance', { option: 'bubble_tl' }));
+    wrote('bubble', o);
+    ok('bubble: the corner saved where the bubble reads it', db.kv[BK] === 'tl' && o.say === AT.bubbleMoved && o.chip.kind === 'settings' && o.chip.title === 'Moved the AI bubble', JSON.stringify(o));
+    said('bubble chip title', o.chip.title);
+    ok('bubble: never says the corner words', !/\b(top|bottom|left|right|upper|lower)\b/i.test(`${o.say} ${o.chip.title} ${o.chip.detail ?? ''}`));
+    ok('bubble: Undo with no corner saved before removes the key -> true', (await o.chip.undo()) === true && !(BK in db.kv));
+    db.kv[BK] = 'bl';
+    o = await run(act('set_appearance', { option: 'bubble_tr' }));
+    ok('bubble: bottom left to top right', o.ok && db.kv[BK] === 'tr', JSON.stringify(o));
+    ok('bubble: Undo puts the old corner back -> true', (await o.chip.undo()) === true && db.kv[BK] === 'bl');
+    o = await run(act('set_appearance', { option: 'bubble_br' }));
+    db.kv[BK] = 'tl'; // dragged since
+    ok('bubble: Undo after it was dragged -> false, the drag kept', (await o.chip.undo()) === false && db.kv[BK] === 'tl');
+    o = await run(act('set_appearance', { option: 'bubble_tl' }));
+    ok('bubble: already in that corner', o.ok && o.say === AT.bubbleThere && !o.chip && !o.changed && db.kv[BK] === 'tl', JSON.stringify(o));
+    delete db.kv[BK];
+    o = await run(act('set_appearance', { option: 'bubble_br' }));
+    ok('bubble: no saved corner is bottom right', o.ok && o.say === AT.bubbleThere && !o.chip && !(BK in db.kv), JSON.stringify(o));
+    o = await run(act('set_appearance', { option: 'bubble_xx' }));
+    refused('bubble: not a corner', o, AT.bubbleWhich);
+    ok('bubble: the appearance setting untouched', db.kv['macrosnap.appearance'] === appearance0 && db.appearance === theme0);
+  }
 
   console.log(`${pass}/${pass + fail} passed`);
   process.exit(fail ? 1 : 0);

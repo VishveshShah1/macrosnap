@@ -41,6 +41,15 @@ export async function getCoachHistory(): Promise<CoachMessage[]> {
 export async function clearCoachHistory(): Promise<void> {
   await setJsonPref(KEY, { messages: [] });
 }
+/**
+ * Puts a cleared chat back (the voice assistant's Undo of "clear the coach chat"), only while the chat is still
+ * empty: a message asked since wins, and false says it was left.
+ */
+export async function restoreCoachHistory(messages: CoachMessage[]): Promise<boolean> {
+  if ((await getCoachHistory()).length) return false;
+  await setJsonPref(KEY, { messages: messages.slice(-MAX_HISTORY) });
+  return true;
+}
 
 /** Today's numbers and the last week, in a few lines of plain text. */
 export async function buildContext(profile: UserProfile, targets: DayTargets): Promise<string> {

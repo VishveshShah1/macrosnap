@@ -17,6 +17,7 @@ import {
   listWords,
   normalizeSpeech,
   onDay,
+  parseClock,
   parseSpokenCardio,
   parseWeekdays,
   resolveDay,
@@ -36,15 +37,19 @@ import {
   deleteWorkoutSet,
   exerciseInUse,
   findExerciseIdsByName,
+  getCardioEntry,
+  getCardioForDay,
   getExercisePR,
   getExercises,
   getLastSessionFor,
+  getRecentExerciseIds,
   getRoutineExercises,
   getRoutineRow,
   getRoutines,
   getRoutinesForDay,
   getWorkoutForDay,
   getWorkoutSetById,
+  restoreCardioEntry,
   restoreRoutineRow,
   restoreWorkoutSet,
   saveRoutine,
@@ -53,18 +58,21 @@ import {
   type SetExtras,
 } from './db';
 import { spokenError } from './assistant';
-import { dayKey } from './day';
+import { addDays, dayKey } from './day';
 import { EQUIPMENT_LABEL, MUSCLE_LABEL, bodyweightShare, type Equipment, type ExerciseKind, type MuscleGroup } from './exercises';
-import { SPLIT_TEMPLATES } from './routines';
+import { hearExercise, resolveExercise, type ResolvedExercise } from './gymHearing';
+import { addProgramToRoutines } from './leanBulk';
+import { LEAN_BULK_PROGRAMS, SPLIT_TEMPLATES, type LeanBulkProgram } from './routines';
 import { getPersonal, suggestSplit } from './personal';
 import { activeRest, cancelRestAlert, scheduleRestAlert } from './restAlert';
 import { getRestSeconds, getWeightUnit, setRestSeconds } from './settings';
 import { beats, effectiveLoadKg, setLabel } from './setFormat';
-import type { Exercise, Routine, SetType, WorkoutSet } from './types';
+import type { CardioEntry, Exercise, Routine, SetType, WorkoutSet } from './types';
 import { kgToUnit, type WeightUnit } from './units';
-import { getExerciseScreen, type ExerciseScreenHandle, type VoiceSetOutcome } from './voiceRegistry';
+import { getCardioScreen, getExerciseScreen, type CardioScreenHandle, type ExerciseScreenHandle, type VoiceSetOutcome } from './voiceRegistry';
 import { parseSpokenSet, voiceExample, type SpokenSet } from './voiceSet';
 import {
+  BAR,
   clampRestSeconds,
   discardSession,
   finishSession,
@@ -72,6 +80,7 @@ import {
   getSession,
   getSessionRow,
   planWorkout,
+  platesPerSide,
   reopenSession,
   REP_RANGE,
   REST_MIN_SECONDS,
@@ -319,6 +328,17 @@ export const GYM_TEXT = {
   cardioTwice: 'Say the session once, like 30 minutes, 5 k, 320 calories.',
   cardioRange: 'That session sounded off. Say it again, like 30 minutes, 5 k.',
   cardioFuture: 'I can only log cardio for today or earlier.',
+  // Batch 3: a cardio session deleted by voice, plate maths and lean bulk programs.
+  sessionGone: 'That session was already deleted.',
+  sessionChanged: 'That session changed since I asked, so I left it.',
+  noSessionOf: (name: string, day: string) => {
+    const machine = speakableName(name, 'cardio');
+    return `There isn't ${/^[aeiou]/i.test(machine) ? 'an' : 'a'} ${machine} session logged ${day === dayKey() ? 'today' : onDay(day)}.`;
+  },
+  platesTotal: 'Say the total weight on the bar, like 100 kilos.',
+  programWhich: 'Say which lean bulk program, by its name.',
+  programThere: 'Those routines are already in your list.',
+  programFailed: "I couldn't add that program just now.",
 };
 
 /** A cardio session as parseSpokenCardio read it. */
@@ -428,44 +448,82 @@ function dayForSet(action: PlannedAction, handle: ExerciseScreenHandle | null, t
   return { day };
 }
 
+/** How far back "the one they do" looks: about a training block. */
+const LATELY_DAYS = 60;
+
 /**
- * Exercises "in play", strongest first, to settle a close name ("bench": barbell or dumbbell?): the one open on
- * Log sets, the running workout's plan, what was trained today, today's routines.
+ * Exercises "in play", strongest first, to settle a close or misheard name ("bench": barbell or dumbbell?): the one
+ * open on Log sets, the running workout's plan, what was trained today, today's routines, then what they have done lately.
  */
 async function exercisesInPlay(handle: ExerciseScreenHandle | null): Promise<Set<number>[]> {
   const today = dayKey();
-  const [live, trained, routines] = await Promise.all([getActiveSession(), getWorkoutForDay(today), getRoutinesForDay(today)]);
+  const [live, trained, routines, lately] = await Promise.all([
+    getActiveSession(),
+    getWorkoutForDay(today),
+    getRoutinesForDay(today),
+    getRecentExerciseIds(addDays(today, -LATELY_DAYS)),
+  ]);
+  const open = handle?.exerciseId ?? getCardioScreen()?.exerciseId;
   return [
-    new Set(handle ? [handle.exerciseId] : []),
+    new Set(open != null ? [open] : []),
     new Set(live?.planned.map((p) => p.exerciseId) ?? []),
     new Set(trained.map((g) => g.exercise.id)),
     new Set(routines.flatMap((r) => r.exerciseIds)),
+    new Set(lately),
   ];
+}
+
+/** An exercise by the name heard, misheard or not (gymHearing.ts), with what they are doing to settle a close one. */
+export async function exerciseHeard(name: string, all: readonly Exercise[]): Promise<ResolvedExercise<Exercise>> {
+  return resolveExercise(name, all, await exercisesInPlay(getExerciseScreen()));
+}
+
+/** What to say when a name could not be settled: the choices, or the one name that comes closest. */
+export function whichExerciseSay(name: string, options: readonly Exercise[]): string {
+  if (options.length > 1) return `Which one: ${oneOf(options.slice(0, 3).map((e) => e.name))}?`;
+  const heard = speakableName(name, 'that');
+  return options.length ? `I couldn't find ${heard}. The closest is ${options[0].name}.` : `I couldn't find an exercise called ${heard}.`;
 }
 
 type Found = { exercise: Exercise; named: boolean } | { error: string };
 
-/** target_id (ex-…), else a clear name, else the exercise open on Log sets (only when neither was given). */
-async function findExercise(action: PlannedAction, handle: ExerciseScreenHandle | null): Promise<Found> {
+/**
+ * target_id (ex-…), else a clear name, else the exercise open on Log sets (only when neither was given): its strength
+ * screen's, else the cardio machine it shows (batch 3), so a session or a delete said there needs no name.
+ * A misheard name is worked out by its sound for logging, which is read back with an Undo; never for a delete (`exact`).
+ */
+async function findExercise(action: PlannedAction, handle: ExerciseScreenHandle | null, exact = false): Promise<Found> {
   const all = await getExercises();
   if (action.targetId) {
     const id = idOf(action.targetId, 'ex-');
     const exercise = id != null ? all.find((e) => e.id === id) : undefined;
     return exercise ? { exercise, named: true } : { error: "I couldn't find that exercise." };
   }
+  if (action.name && !exact) {
+    const { exercise, options } = await exerciseHeard(action.name, all);
+    return exercise ? { exercise, named: true } : { error: whichExerciseSay(action.name, options) };
+  }
   if (action.name) {
     const m = bestMatch(action.name, all, (e) => e.name);
     if (!m.best) return { error: `I couldn't find an exercise called ${action.name}.` };
     if (m.clear) return { exercise: m.best, named: true };
     const close = m.candidates.filter((c) => c.score >= m.score - 0.1).map((c) => c.item);
-    for (const ids of await exercisesInPlay(handle)) {
+    // Without the last set, what was done lately: a delete is only about the exercise at hand.
+    for (const ids of (await exercisesInPlay(handle)).slice(0, -1)) {
       const hits = close.filter((e) => ids.has(e.id));
       if (hits.length === 1) return { exercise: hits[0], named: true };
     }
     return { error: `Which one: ${oneOf(m.candidates.slice(0, 3).map((c) => c.item.name))}?` };
   }
-  const open = handle ? all.find((e) => e.id === handle.exerciseId) : undefined;
+  const openId = handle ? handle.exerciseId : getCardioScreen()?.exerciseId;
+  const open = openId != null ? all.find((e) => e.id === openId) : undefined;
   return open ? { exercise: open, named: false } : { error: 'Which exercise was that for?' };
+}
+
+/** The cardio handle when Log sets shows this machine (and no strength screen is open), else null. */
+function cardioScreenOn(exercise: Exercise): CardioScreenHandle | null {
+  const screen = getExerciseScreen() ? null : getCardioScreen();
+  return screen && screen.exerciseId === exercise.id ? screen : null;
 }
 
 /** Fills what wasn't said from the exercise's last working set that day (there are no rulers away from the screen). */
@@ -555,9 +613,9 @@ async function logSetAction(action: PlannedAction, env: ActionEnv): Promise<Acti
     const words = setWordsOnly(action.text ?? '', [action.name, exercise.name]);
     if (!parseSpokenCardio(words).ok) return fail(cardioReason(exercise));
     if (env.heard !== undefined && !cardioBound(words, env.heard, 'said')) return fail(GYM_TEXT.cardioMinutes);
-    const at = cardioDay(action, today);
+    const at = cardioDay(action, today, cardioScreenOn(exercise)?.day ?? null);
     if ('error' in at) return fail(at.error);
-    return logCardioFor(exercise, words, at.day);
+    return logCardioFor(exercise, words, at.day, env.createdThisTurn);
   }
   const when = dayForSet(action, handle, today);
   if ('error' in when) return fail(when.error);
@@ -605,6 +663,10 @@ async function repeatSetAction(action: PlannedAction, env: ActionEnv): Promise<A
     ({ exercise, named } = found);
   } else if (handle) {
     exercise = (await getExercises()).find((e) => e.id === handle.exerciseId) ?? null;
+  } else {
+    // Log sets open on a cardio machine: that machine (refused below, as cardio), never another exercise's set.
+    const cardio = getCardioScreen();
+    if (cardio) exercise = (await getExercises()).find((e) => e.id === cardio.exerciseId) ?? null;
   }
   const when = dayForSet(action, handle, today);
   if ('error' in when) return fail(when.error);
@@ -693,11 +755,15 @@ async function deleteSetAction(action: PlannedAction, env: ActionEnv): Promise<A
   // The exercise said, else the one open on Log sets, else the one of the day's newest set from before this turn.
   let picked: Exercise | null = null;
   if (action.targetId || action.name) {
-    const found = await findExercise(action, handle);
+    const found = await findExercise(action, handle, true);
     if ('error' in found) return fail(found.error);
     picked = found.exercise;
   } else if (handle) {
     picked = (await getExercises()).find((e) => e.id === handle.exerciseId) ?? null;
+  } else {
+    // Log sets open on a cardio machine (batch 3): its newest session.
+    const cardio = getCardioScreen();
+    if (cardio) picked = (await getExercises()).find((e) => e.id === cardio.exerciseId) ?? null;
   }
   if (!picked) {
     const newest = groups
@@ -708,14 +774,7 @@ async function deleteSetAction(action: PlannedAction, env: ActionEnv): Promise<A
     if (!picked) return fail(GYM_TEXT.noSetsOn(day));
   }
   const exercise = picked;
-  if (exercise.muscleGroup === 'cardio') {
-    const href = screenHref('exercise', exercise.id);
-    return {
-      ok: false,
-      say: `${speakableName(exercise.name, 'That machine')} logs cardio sessions, not sets. You can remove a session on its screen.`,
-      chip: href ? { id: chipId(), kind: 'open', title: exercise.name, openHref: href } : undefined,
-    };
-  }
+  if (exercise.muscleGroup === 'cardio') return deleteCardioAction(action, env, exercise, today);
 
   const kind = exercise.kind;
   const unit = env.unit;
@@ -780,9 +839,12 @@ async function deleteSetAction(action: PlannedAction, env: ActionEnv): Promise<A
 
 /* ------------------------------------------------------------ cardio */
 
-/** The day a cardio session goes on: the day said, else today (never the open screen's day). Never a future day. */
-function cardioDay(action: PlannedAction, today: string): { day: string } | { error: string } {
-  const day = action.day ? resolveDay(action.day, today) : today;
+/**
+ * The day a cardio session goes on: the day said, else the day of the Log sets screen showing that machine (`screenDay`,
+ * batch 3), else today; never a strength screen's day. Never a future day, the screen's included.
+ */
+function cardioDay(action: PlannedAction, today: string, screenDay: string | null = null): { day: string } | { error: string } {
+  const day = action.day ? resolveDay(action.day, today) : (screenDay ?? today);
   if (!day) return { error: 'Which day was that?' };
   if (day > today) return { error: GYM_TEXT.cardioFuture };
   return { day };
@@ -814,6 +876,8 @@ async function findCardio(name: string, unit: WeightUnit): Promise<{ exercise: E
   if (aliased) return { exercise: aliased };
   const m = bestMatch(name, cardio, (e) => e.name);
   if (m.best && m.clear) return { exercise: m.best };
+  const sounds = hearExercise(name, cardio, (e) => e.name).sure;
+  if (sounds) return { exercise: sounds };
   if (m.best) {
     // A statement, not a question: the answer "the treadmill" would carry no minutes, and the session said this turn
     // is no longer bound in the next one, so the whole session is asked for again.
@@ -838,7 +902,7 @@ async function findCardio(name: string, unit: WeightUnit): Promise<{ exercise: E
  * are required; distance, level, floors, feet and calories only when said. Calories are never estimated: 0 is the
  * panel's "not entered".
  */
-async function logCardioFor(exercise: Exercise, text: string, day: string): Promise<ActionOutcome> {
+async function logCardioFor(exercise: Exercise, text: string, day: string, created?: Set<string>): Promise<ActionOutcome> {
   const p = parseSpokenCardio(setWordsOnly(text, [exercise.name]));
   if (!p.ok) {
     return fail(p.reason === 'minutes' ? GYM_TEXT.cardioMinutes : p.reason === 'twice' ? GYM_TEXT.cardioTwice : GYM_TEXT.cardioRange);
@@ -848,6 +912,8 @@ async function logCardioFor(exercise: Exercise, text: string, day: string): Prom
     { minutes: p.minutes, distanceKm: p.distanceKm ?? 0, level: p.level ?? 0, calories: p.kcal ?? 0, floors: p.floors ?? 0, feet: p.feet ?? 0 },
     day,
   );
+  // A delete later in the same plan never picks the session this plan just logged.
+  created?.add(`cardio:${id}`);
   return {
     ok: true,
     say: cardioReadBack(exercise.name, p, day),
@@ -864,7 +930,10 @@ async function logCardioFor(exercise: Exercise, text: string, day: string): Prom
   };
 }
 
-/** Logs a cardio machine session at once, with Undo. The machine by ex- id or name (cardio machines only). */
+/**
+ * Logs a cardio machine session at once, with Undo. The machine by ex- id or name (cardio machines only), else the one
+ * Log sets shows (batch 3), on that screen's day unless a day was said.
+ */
 async function logCardioAction(action: PlannedAction, env: ActionEnv): Promise<ActionOutcome> {
   let exercise: Exercise;
   if (action.targetId) {
@@ -879,11 +948,128 @@ async function logCardioAction(action: PlannedAction, env: ActionEnv): Promise<A
     if ('error' in found) return fail(found.error);
     exercise = found.exercise;
   } else {
-    return fail(GYM_TEXT.whichMachine);
+    // No machine said: the cardio machine open on Log sets. A strength screen never takes a session.
+    const screen = getExerciseScreen() ? null : getCardioScreen();
+    const open = screen ? (await getExercises()).find((e) => e.id === screen.exerciseId && e.muscleGroup === 'cardio') : undefined;
+    if (!open) return fail(GYM_TEXT.whichMachine);
+    exercise = open;
   }
-  const at = cardioDay(action, dayKey());
+  const at = cardioDay(action, dayKey(), cardioScreenOn(exercise)?.day ?? null);
   if ('error' in at) return fail(at.error);
-  return logCardioFor(exercise, setWordsOnly(action.text ?? '', [action.name, exercise.name]), at.day);
+  return logCardioFor(exercise, setWordsOnly(action.text ?? '', [action.name, exercise.name]), at.day, env.createdThisTurn);
+}
+
+/** A cardio row as a spoken session (cardioDetail's input): 0 is the panel's "not entered". */
+const asSession = (e: CardioEntry): CardioSession => ({
+  ok: true,
+  minutes: e.minutes,
+  distanceKm: e.distanceKm || null,
+  miles: null,
+  kcal: e.calories || null,
+  level: e.level || null,
+  floors: e.floors || null,
+  feet: e.feet || null,
+});
+
+/** Every column of a cardio session: one edited, or deleted and logged again, since the question is left alone. */
+function sameCardio(a: CardioEntry, b: CardioEntry): boolean {
+  return (
+    a.exerciseId === b.exerciseId &&
+    a.day === b.day &&
+    a.timestamp === b.timestamp &&
+    a.minutes === b.minutes &&
+    a.distanceKm === b.distanceKm &&
+    a.level === b.level &&
+    a.calories === b.calories &&
+    a.floors === b.floors &&
+    a.feet === b.feet
+  );
+}
+
+/** A session as it is said before its machine's name: "30 minute", "30 minute, 5 kilometre", "20 minute, 60 floor". */
+function sessionWords(e: CardioEntry): string {
+  const parts = [`${fmt(e.minutes)} minute`];
+  if (e.distanceKm > 0) parts.push(`${fmt(e.distanceKm, 2)} kilometre`);
+  else if (e.floors > 0) parts.push(`${e.floors} floor`);
+  return parts.join(', ');
+}
+
+/**
+ * delete_set's question for a cardio session: its minutes (and distance or floors), the machine, the clock time when
+ * the time picked it or the machine has more than one session that day, and the day ("Delete the 30 minute Treadmill
+ * session from today?").
+ */
+export function deleteCardioQuestion(name: string, e: CardioEntry, day: string, withTime: boolean): string {
+  const when = withTime ? `${clockOf(e.timestamp)} ${dayWord(day)}` : dayWord(day);
+  return `Delete the ${sessionWords(e)} ${speakableName(name, 'cardio')} session from ${when}?`;
+}
+
+/** Minutes after midnight of a timestamp (to compare with a clock time said). */
+const minuteOfDay = (ts: number) => new Date(ts).getHours() * 60 + new Date(ts).getMinutes();
+const newestEntry = (a: CardioEntry, b: CardioEntry) => b.timestamp - a.timestamp || b.id - a.id;
+
+/**
+ * delete_set on a cardio machine (batch 3): asks before deleting one session. It is picked now and fixed in the
+ * question: the one nearest the clock time said, else the machine's newest that this turn didn't log, on the day said,
+ * else the day of the Log sets screen showing the machine, else today. A set number means nothing here.
+ */
+async function deleteCardioAction(action: PlannedAction, env: ActionEnv, exercise: Exercise, today: string): Promise<ActionOutcome> {
+  const screen = cardioScreenOn(exercise);
+  // A future day simply has no sessions. Never a strength screen's day.
+  const day = action.day ? resolveDay(action.day, today) : (screen?.day ?? today);
+  if (!day) return fail('Which day was that?');
+  const created = env.createdThisTurn;
+  const all = (await getCardioForDay(day)).find((g) => g.exercise.id === exercise.id)?.entries ?? [];
+  const entries = all.filter((e) => !created?.has(`cardio:${e.id}`));
+  if (!entries.length) {
+    if (screen) return fail(GYM_TEXT.noSessionOf(exercise.name, day));
+    // Away from its screen, batch 1's answer stands, with a chip that opens the machine's screen.
+    const href = screenHref('exercise', exercise.id);
+    return {
+      ok: false,
+      say: `${speakableName(exercise.name, 'That machine')} logs cardio sessions, not sets. You can remove a session on its screen.`,
+      chip: href ? { id: chipId(), kind: 'open', title: exercise.name, openHref: href } : undefined,
+    };
+  }
+  const at = parseClock(action.time);
+  const byTime = (a: CardioEntry, b: CardioEntry) =>
+    Math.abs(minuteOfDay(a.timestamp) - (at ?? 0)) - Math.abs(minuteOfDay(b.timestamp) - (at ?? 0)) || newestEntry(a, b);
+  const asked: CardioEntry = { ...[...entries].sort(at === null ? newestEntry : byTime)[0] };
+  const name = speakableName(exercise.name, 'cardio');
+
+  const confirm: PendingConfirm = {
+    kind: 'confirm',
+    id: `confirm-${chipId()}`,
+    question: deleteCardioQuestion(exercise.name, asked, day, at !== null || all.length > 1),
+    askedTurn: 0,
+    promptSpokenAt: 0,
+    run: async () => {
+      // The row as it is at the yes: kept whole for the Undo.
+      const snap = await getCardioEntry(asked.id);
+      if (!snap) return { ok: false, clearPending: true, say: GYM_TEXT.sessionGone };
+      if (!sameCardio(snap, asked)) return { ok: false, clearPending: true, say: GYM_TEXT.sessionChanged };
+      if (!(await deleteCardioEntry(snap.id))) return { ok: false, clearPending: true, say: GYM_TEXT.sessionGone };
+      return {
+        ok: true,
+        clearPending: true,
+        changed: true,
+        say: `Deleted the ${sessionWords(snap)} ${name} session${day === today ? '' : ` from ${dayWord(day)}`}.`,
+        chip: {
+          id: chipId(),
+          kind: 'gym',
+          title: `Deleted ${name} session`,
+          detail: cardioDetail(asSession(snap), day),
+          // The exact row back (same id, time and measures), never a new session; false when that id exists.
+          undo: async () => {
+            // Deleting a custom machine removes its sessions: its session never comes back without it.
+            if (!(await getExercises()).some((e) => e.id === snap.exerciseId)) return false;
+            return restoreCardioEntry(snap);
+          },
+        },
+      };
+    },
+  };
+  return { ok: true, pending: confirm };
 }
 
 /* ------------------------------------------------------------ rest */
@@ -1278,8 +1464,11 @@ async function routineFor(action: PlannedAction): Promise<{ routine: Routine } |
   return { outcome: fail(`I can't find a routine called ${speakableName(action.name, 'that')}.`) };
 }
 
-/** Exercise names as said ("face pulls and curls"), each matched to one exercise; any that aren't found are named back. */
-async function exercisesNamed(text: string): Promise<{ exercises: Exercise[] } | { outcome: ActionOutcome }> {
+/**
+ * Exercise names as said ("face pulls and curls"), each matched to one exercise; any that aren't found are named back.
+ * `exact`: by their words only, never by sound (taking exercises out of a routine).
+ */
+async function exercisesNamed(text: string, exact = false): Promise<{ exercises: Exercise[] } | { outcome: ActionOutcome }> {
   const all = await getExercises();
   const names = text
     .split(/,|;|\band\b|\bplus\b|\n/i)
@@ -1290,8 +1479,8 @@ async function exercisesNamed(text: string): Promise<{ exercises: Exercise[] } |
   const missing: string[] = [];
   for (const n of names) {
     const m = bestMatch(n, all, (e) => e.name);
-    if (m.clear && m.best) {
-      const hit = m.best;
+    const hit = m.clear && m.best ? m.best : exact ? null : hearExercise(n, all, (e) => e.name).sure;
+    if (hit) {
       if (!out.some((e) => e.id === hit.id)) out.push(hit);
       continue;
     }
@@ -1371,6 +1560,115 @@ async function applySplitAction(action: PlannedAction): Promise<ActionOutcome> {
   };
 }
 
+const COUNT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const countWord = (n: number) => COUNT_WORDS[n] ?? String(n);
+const daysAWeek = (n: number) => `${countWord(n)} ${n === 1 ? 'day' : 'days'} a week`;
+
+/**
+ * A lean bulk program's name as it is said: its label without the "×4" and the symbols ("Upper / Lower ×4" -> "Upper
+ * Lower", "Glutes & legs focus ×4" -> "Glutes and legs focus"). Speech reads "×" as "for".
+ */
+export function programName(p: LeanBulkProgram): string {
+  const plain = p.label
+    .replace(/\s*×\s*\d+/g, ' ')
+    .replace(/&/g, ' and ')
+    .replace(/[/+—–·]/g, ' ')
+    .replace(/([a-z])-([a-z])/gi, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return speakableName(plain, 'lean bulk');
+}
+
+// Said around a program's name without naming it ("the four day lean bulk program").
+const PROGRAM_FILLER = new Set([
+  'lean', 'bulk', 'bulking', 'program', 'programme', 'programs', 'plan', 'routine', 'routines', 'workout', 'workouts', 'the', 'my',
+  'a', 'an', 'one', 'that', 'this', 'day', 'days', 'week', 'weeks', 'weekly', 'per', 'time', 'times', 'x', 'add', 'please',
+]);
+
+/** A spoken program name split into its words and the days a week said with it ("full body three days" -> full body, 3). */
+function programQuery(name: string): { text: string; days: number | null } {
+  let t = ` ${normalizeSpeech(name)} `
+    .replace(/\bppl\b/g, ' push pull legs ')
+    .replace(/\bbro\b/g, ' body part ')
+    .replace(/\b(\d)\s*x\b/g, ' $1 ')
+    .replace(/\bx\s*(\d)\b/g, ' $1 ')
+    .replace(/\btwice\b/g, ' 2 ')
+    .replace(/\bthrice\b/g, ' 3 ');
+  COUNT_WORDS.forEach((w, n) => {
+    if (n >= 2 && n <= 7) t = t.replace(new RegExp(`\\b${w}\\b`, 'g'), ` ${n} `);
+  });
+  const said = t.match(/\b([2-7])\b/);
+  const words = t.split(' ').filter((w) => w && !/^\d+$/.test(w) && !PROGRAM_FILLER.has(w));
+  return { text: words.join(' '), days: said ? Number(said[1]) : null };
+}
+
+/** "Which Full body program: two or three days a week?", or the names (with their days where two share one). */
+function whichProgram(list: LeanBulkProgram[]): string {
+  const names = list.map(programName);
+  if (names.every((n) => n === names[0])) {
+    return `Which ${names[0]} program: ${listWords(list.map((p) => countWord(p.daysPerWeek)), 'or')} days a week?`;
+  }
+  const said = list.map((p, i) => (names.filter((n) => n === names[i]).length > 1 ? `${names[i]} ${daysAWeek(p.daysPerWeek)}` : names[i]));
+  return `Which program: ${listWords(said, 'or')}?`;
+}
+
+/** The program a request names: its lb- id, else its name (and the days a week said with it). */
+function pickProgram(action: PlannedAction): { program: LeanBulkProgram } | { say: string } {
+  if (action.targetId) {
+    const hit = LEAN_BULK_PROGRAMS.find((p) => p.id === action.targetId);
+    if (hit) return { program: hit };
+  }
+  if (!action.name) return { say: GYM_TEXT.programWhich };
+  const { text, days } = programQuery(action.name);
+  const withDays = days === null ? [] : LEAN_BULK_PROGRAMS.filter((p) => p.daysPerWeek === days);
+  if (!text) {
+    if (withDays.length === 1) return { program: withDays[0] };
+    return { say: withDays.length ? whichProgram(withDays.slice(0, 5)) : GYM_TEXT.programWhich };
+  }
+  // The days said narrow the match; a name they don't fit ("push pull legs twice": ×2) is matched on its own.
+  for (const pool of withDays.length ? [withDays, LEAN_BULK_PROGRAMS] : [LEAN_BULK_PROGRAMS]) {
+    const m = bestMatch(text, pool, programName);
+    if (!m.best || m.score < 0.6) continue;
+    const close = m.candidates.filter((c) => c.score >= m.score - 0.1).map((c) => c.item);
+    return close.length === 1 ? { program: close[0] } : { say: whichProgram(close) };
+  }
+  return { say: `I can't find a lean bulk program called ${speakableName(action.name, 'that')}.` };
+}
+
+/**
+ * edit_routine program (batch 3): the Lean bulk screen's "Add to my routines" (addProgramToRoutines: days already in
+ * the list by name are skipped). Undo deletes exactly the routines it added, and only while every one is unchanged.
+ */
+async function addProgramAction(action: PlannedAction): Promise<ActionOutcome> {
+  const picked = pickProgram(action);
+  if ('say' in picked) return fail(picked.say);
+  const program = picked.program;
+  const name = programName(program);
+  const had = new Set((await getRoutines()).map((r) => r.name));
+  const already = program.days.filter((d) => had.has(d.name)).length;
+  const ids = await addProgramToRoutines(program);
+  if (!ids.length) return already ? { ok: true, say: GYM_TEXT.programThere } : fail(GYM_TEXT.programFailed);
+  void updateGymWidget();
+  // The rows as saved, for the Undo's "unchanged" check.
+  const saved = await getRoutines();
+  const made = ids.map((id) => saved.find((r) => r.id === id)).filter((r): r is Routine => !!r);
+  const n = ids.length;
+  const rest = !already ? '' : already === 1 ? ' One of its routines was already in your list.' : ` ${already} of its routines were already in your list.`;
+  return {
+    ok: true,
+    changed: true,
+    say: `Added the ${name} lean bulk program, ${daysAWeek(program.daysPerWeek)}: ${plural(n, 'routine')}.${rest}`,
+    chip: routineChip(`${name} program`, [plural(n, 'routine'), made.map((r) => r.name.replace(/^Lean Bulk · /, '')).join(', ')].join(' · '), async () => {
+      const now = await getRoutines();
+      const unchanged = (m: Routine) => now.some((r) => r.id === m.id && sameRoutine(r, m.name, m.days, m.exerciseIds, m.targetSets));
+      if (made.length !== n || !made.every(unchanged)) return false;
+      for (const m of made) await deleteRoutine(m.id);
+      void updateGymWidget();
+      return true;
+    }),
+  };
+}
+
 /** edit_routine delete: asks first; Undo puts back the same row (id, days, exercises, targets). Logged sets never change. */
 function deleteRoutineConfirm(r: Routine): ActionOutcome {
   const asked = { ...r, days: [...r.days], exerciseIds: [...r.exerciseIds], targetSets: { ...r.targetSets } };
@@ -1404,8 +1702,9 @@ function deleteRoutineConfirm(r: Routine): ActionOutcome {
   return { ok: true, pending: confirm };
 }
 
-/** edit_routine: create, split, delete, or change a routine's exercises or days (at once, read back, with Undo). */
+/** edit_routine: create, split, a lean bulk program, delete, or change a routine's exercises or days (at once, read back, with Undo). */
 async function editRoutineAction(action: PlannedAction): Promise<ActionOutcome> {
+  if (action.option === 'program') return addProgramAction(action);
   if (action.option === 'create') return createRoutineAction(action);
   if (action.option === 'split') return applySplitAction(action);
   const found = await routineFor(action);
@@ -1419,7 +1718,7 @@ async function editRoutineAction(action: PlannedAction): Promise<ActionOutcome> 
   let say: string;
   let title: string;
   if (action.option === 'add_exercise' || action.option === 'remove_exercise') {
-    const named = await exercisesNamed(action.text ?? '');
+    const named = await exercisesNamed(action.text ?? '', action.option === 'remove_exercise');
     if ('outcome' in named) return named.outcome;
     const ex = named.exercises;
     const spoken = (list: Exercise[]) => listWords(list.map((e) => speakableName(e.name, 'that one')));
@@ -1605,6 +1904,68 @@ async function planWorkoutAction(action: PlannedAction, env: ActionEnv): Promise
   return { ok: true, pending: confirm };
 }
 
+/* ------------------------------------------------------------ plates (batch 3) */
+
+/** A weight in the unit it was said in, never converted: "100 kilos", "225 pounds", "102.5 kilos". */
+function amountWords(n: number, unit: WeightUnit): string {
+  const s = fmt(n, 2);
+  return unit === 'kg' ? `${s} ${n === 1 ? 'kilo' : 'kilos'}` : `${s} ${n === 1 ? 'pound' : 'pounds'}`;
+}
+
+/** "a" or "an" before a number as it is read ("an 8", "an 18", "a 20"). */
+const article = (num: string) => (/^8|^1[18](?:\.|$)/.test(num) ? 'an' : 'a');
+
+/** One side's plates, heaviest first, equal ones grouped: "two 25 kilo plates and a 10 kilo plate". */
+export function plateWords(plates: readonly number[], unit: WeightUnit): string {
+  const groups: { weight: number; count: number }[] = [];
+  for (const p of plates) {
+    const g = groups.find((x) => x.weight === p);
+    if (g) g.count += 1;
+    else groups.push({ weight: p, count: 1 });
+  }
+  const u = unit === 'kg' ? 'kilo' : 'pound';
+  return listWords(
+    groups.map(({ weight, count }) => {
+      const w = fmt(weight, 2);
+      return count === 1 ? `${article(w)} ${w} ${u} plate` : `${countWord(count)} ${w} ${u} plates`;
+    }),
+  );
+}
+
+/**
+ * The plates action's answer, from workout.ts's platesPerSide (never the model's arithmetic), in the unit said: "For 140
+ * kilos on a 20 kilo bar, put two 25 kilo plates and a 10 kilo plate on each side." A total the plates can't make gives
+ * the closest one below it.
+ */
+export function platesAnswer(total: number, unit: WeightUnit, bar: number): string {
+  const said = amountWords(total, unit);
+  if (total < bar) return `${said} is less than the bar, which is ${amountWords(bar, unit)}.`;
+  if (total === bar) return `${said} is the bar on its own.`;
+  const b = fmt(bar, 2);
+  const onBar = `on ${article(b)} ${b} ${unit === 'kg' ? 'kilo' : 'pound'} bar`;
+  const { plates, rest } = platesPerSide(total, unit, bar);
+  if (!plates.length) return `The closest to ${said} is the bar on its own, ${amountWords(bar, unit)}.`;
+  if (rest > 0) {
+    const closest = Math.round((total - rest) * 100) / 100;
+    return `The closest to ${said} ${onBar} is ${amountWords(closest, unit)}: put ${plateWords(plates, unit)} on each side.`;
+  }
+  return `For ${said} ${onBar}, put ${plateWords(plates, unit)} on each side.`;
+}
+
+/**
+ * plates: what goes on each side for a total (the unit said, else theirs) and a bar (the one said, in the same unit,
+ * else the standard one). normalisePlan keeps amount2 only when a bar was said: null or -1 otherwise.
+ */
+function platesAction(action: PlannedAction, env: ActionEnv): ActionOutcome {
+  const total = action.amount;
+  if (total === null || !Number.isFinite(total) || total <= 0) return fail(GYM_TEXT.platesTotal);
+  const unit: WeightUnit = action.unit === 'kg' || action.unit === 'lb' ? action.unit : env.unit;
+  const said = action.amount2;
+  const bar = said !== null && Number.isFinite(said) && said > 0 ? said : BAR[unit];
+  // A question only: nothing is saved, so there is no chip and no Undo.
+  return { ok: true, say: platesAnswer(total, unit, bar) };
+}
+
 /* ------------------------------------------------------------ module */
 
 /** Carries out one gym action (assistantActions.executeAction forwards GYM_ACTION_TYPES here). Never throws. */
@@ -1641,6 +2002,8 @@ export async function executeGymAction(action: PlannedAction, env: ActionEnv): P
         return await createExerciseAction(action, env);
       case 'plan_workout':
         return await planWorkoutAction(action, env);
+      case 'plates':
+        return platesAction(action, env);
       default:
         return fail("That isn't a gym action.");
     }

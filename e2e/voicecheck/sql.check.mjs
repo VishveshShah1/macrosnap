@@ -152,6 +152,10 @@ sql('addCardioEntry', 'db', `INSERT INTO cardio_entries
        (exercise_id, day, timestamp, minutes, distance_km, level, calories, floors, feet)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 sql('deleteCardioEntry', 'db', 'DELETE FROM cardio_entries WHERE id = ?');
+// Batch 3: delete_set on a cardio machine re-reads the session, and its Undo puts the same row back.
+sql('getCardioEntry', 'db', 'SELECT * FROM cardio_entries WHERE id = ?');
+sql('restoreCardioEntry', 'db', `INSERT INTO cardio_entries (id, exercise_id, day, timestamp, minutes, distance_km, level, calories, floors, feet)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM cardio_entries WHERE id = ?)`);
 // trackers.ts
 sql('getOwnTrackerEntries (day)', 'trackers', "SELECT * FROM tracker_entries WHERE tracker = ? AND (source IS NULL OR source <> 'hc') AND day = ? ORDER BY day DESC, timestamp DESC, id DESC LIMIT ?");
 sql('getOwnTrackerEntries (no day)', 'trackers', "SELECT * FROM tracker_entries WHERE tracker = ? AND (source IS NULL OR source <> 'hc') ORDER BY day DESC, timestamp DESC, id DESC LIMIT ?");
@@ -278,6 +282,24 @@ ok("addCardioEntry's next lastInsertRowid is a new id", Number(c2) > Number(c1))
 ok("deleteCardioEntry's changes: 1 for a row", run('deleteCardioEntry', c1).changes === 1);
 ok("deleteCardioEntry's changes: 0 once it is gone", run('deleteCardioEntry', c1).changes === 0);
 ok('deleteCardioEntry leaves the other row', db.prepare('SELECT COUNT(*) AS n FROM cardio_entries').get().n === 1);
+
+// Batch 3 restoreCardioEntry: every one of the 10 columns set to a non-default, non-null value (the migrated calories,
+// floors and feet too), so a column missing from the INSERT would come back as its DEFAULT and fail the whole-row compare.
+const c3 = Number(db.prepare('INSERT INTO cardio_entries (exercise_id, day, timestamp, minutes, distance_km, level, calories, floors, feet) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+  .run(32, '2026-11-29', 1764400000123, 42.5, 6.25, 7, 410, 12, 130).lastInsertRowid);
+const snapCardio = get('getCardioEntry', c3);
+ok('getCardioEntry reads the session', !!snapCardio && snapCardio.id === c3 && snapCardio.minutes === 42.5 && snapCardio.feet === 130, JSON.stringify(snapCardio));
+ok('restoreCardioEntry fixture fills all 10 columns', Object.keys(snapCardio).length === 10 && Object.values(snapCardio).every((v) => v !== null && v !== 0), JSON.stringify(snapCardio));
+ok('getCardioEntry: null for a missing id', get('getCardioEntry', 999999) === null);
+// db.ts toCardio, then restoreCardioEntry's parameter list as written in db.ts.
+const toCardio = (r) => ({ id: r.id, exerciseId: r.exercise_id, day: r.day, timestamp: r.timestamp, minutes: r.minutes, distanceKm: r.distance_km, level: r.level, calories: r.calories ?? 0, floors: r.floors ?? 0, feet: r.feet ?? 0 });
+const restoreCardio = (e) => run('restoreCardioEntry', e.id, e.exerciseId, e.day, e.timestamp, e.minutes, e.distanceKm, e.level, e.calories, e.floors, e.feet, e.id).changes;
+ok('restoreCardioEntry while the row exists: changes 0', restoreCardio(toCardio(snapCardio)) === 0);
+ok("deleteCardioEntry removes the session", run('deleteCardioEntry', c3).changes === 1 && get('getCardioEntry', c3) === null);
+ok('restoreCardioEntry puts the session back: changes 1', restoreCardio(toCardio(snapCardio)) === 1);
+ok('restoreCardioEntry keeps the id, timestamp and every column', same(get('getCardioEntry', c3), snapCardio), JSON.stringify(get('getCardioEntry', c3)));
+ok('restoreCardioEntry again: changes 0 (the id exists)', restoreCardio(toCardio(snapCardio)) === 0);
+db.prepare('DELETE FROM cardio_entries WHERE id = ?').run(c3);
 
 /* --------------------------------------------------------------- trackers */
 
@@ -412,6 +434,13 @@ const inUse = (id) => db.prepare(inUseSql).get(id, id).n;
 db.prepare("INSERT INTO cardio_entries (exercise_id, day, timestamp, minutes) VALUES (4242, '2026-12-01', 1, 20)").run();
 ok('exerciseInUse counts a cardio session', inUse(4242) === 1);
 ok('exerciseInUse: an unused exercise is 0', inUse(4343) === 0);
+
+// db.ts getRecentExerciseIds (2026-12-26): what was trained since a day, newest first, once each.
+const recentSql = 'SELECT exercise_id FROM workout_sets WHERE day >= ? GROUP BY exercise_id ORDER BY MAX(timestamp) DESC LIMIT ?';
+ok('src/lib/db.ts still has the getRecentExerciseIds SQL', squash(DBSRC).includes(squash(recentSql)));
+const trained = db.prepare('INSERT INTO workout_sets (exercise_id, day, timestamp, set_index, weight_kg, reps) VALUES (?, ?, ?, 1, 10, 8)');
+for (const [ex, day, ts] of [[901, '2030-01-01', 9e12], [902, '2030-01-02', 9e12 + 5], [901, '2030-01-03', 9e12 + 9], [903, '2029-01-01', 8e12]]) trained.run(ex, day, ts);
+ok('getRecentExerciseIds: newest first, once each, none from before', same(db.prepare(recentSql).all('2030-01-01', 40).map((r) => r.exercise_id), [901, 902]));
 
 console.log(fail ? `${pass}/${pass + fail} passed` : `all passed (${pass})`);
 process.exit(fail ? 1 : 0);

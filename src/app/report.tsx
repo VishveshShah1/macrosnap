@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 
 import { BarChart, LineChart } from '@/components/charts';
 import { Card, Chip, H2, Muted, Row, Screen } from '@/components/kit';
 import { NutrientBar } from '@/components/nutrient-bars';
+import { useDataVersion } from '@/lib/dataVersion';
 import { addDays, dayKey, prettyDay } from '@/lib/day';
 import { getMealsInRange, getWeights, getWorkoutDays } from '@/lib/db';
 import { getFastHistory, reachedGoal } from '@/lib/fasting';
@@ -19,12 +20,22 @@ import { kgToUnit } from '@/lib/units';
 
 type Range = 7 | 30 | 90;
 
+/** A ?range= sent with the link (voice "my report for the last 30 days" opens /report?range=30); null if it isn't one. */
+function rangeParam(value: string | undefined): Range | null {
+  const n = Number(value);
+  return n === 7 || n === 30 || n === 90 ? n : null;
+}
+
 /** Averages and trends over any stretch of days — MyNetDiary's reports. */
 export default function ReportScreen() {
   const t = useTheme();
   const router = useRouter();
+  // Only setParams is used: it updates this screen's own params.
+  const navigation = useNavigation<{ setParams: (params: { range?: string }) => void }>();
+  const params = useLocalSearchParams<{ range?: string }>();
   const { profile, unit } = useApp();
-  const [range, setRange] = useState<Range>(7);
+  // Seeded from the link too, so a 30-day link loads 30 days straight away instead of 7 first.
+  const [range, setRange] = useState<Range>(() => rangeParam(params.range) ?? 7);
   const [end, setEnd] = useState(dayKey());
   const [meals, setMeals] = useState<MealEntry[] | null>(null);
   const [weights, setWeights] = useState<WeightEntry[]>([]);
@@ -32,15 +43,37 @@ export default function ReportScreen() {
   const [fasts, setFasts] = useState(0);
   const [showAllMicros, setShowAllMicros] = useState(false);
 
+  // A range sent over is applied on every arrival, as the last N days up to today, then taken off this route, so the
+  // same link sent again still applies after the chips were tapped by hand. The screen's own navigation, never
+  // router.setParams: on a cold start straight to /report?range=… the router isn't ready yet and throws.
+  useEffect(() => {
+    if (!params.range) return;
+    const sent = rangeParam(params.range);
+    if (sent) {
+      setRange(sent);
+      setEnd(dayKey());
+    }
+    navigation.setParams({ range: undefined });
+  }, [params.range, navigation]);
+
   const start = addDays(end, -(range - 1));
   const days = useMemo(() => Array.from({ length: range }, (_, i) => addDays(start, i)), [start, range]);
 
+  // Bumped by the voice assistant after it changes data while this screen is open underneath it.
+  const dataVersion = useDataVersion();
+  // The period whose numbers are on screen: a new period shows the spinner, a reload after a voice change keeps the
+  // numbers (and the scroll position) until the new ones arrive.
+  const shownPeriod = useRef<string | null>(null);
   useEffect(() => {
+    // Never true: the React Compiler keeps only deps a callback reads, and a voice change must reload this.
+    if (dataVersion < 0) return;
     let cancelled = false;
-    setMeals(null);
+    const period = `${start}|${end}`;
+    if (shownPeriod.current !== period) setMeals(null);
     (async () => {
       const [m, w, wd, f] = await Promise.all([getMealsInRange(start, end), getWeights(400), getWorkoutDays(400), getFastHistory(400)]);
       if (cancelled) return;
+      shownPeriod.current = period;
       setMeals(m);
       setWeights(w.filter((x) => x.day >= start && x.day <= end).reverse());
       setWorkouts(wd.filter((d) => d >= start && d <= end).length);
@@ -49,7 +82,7 @@ export default function ReportScreen() {
     return () => {
       cancelled = true;
     };
-  }, [start, end]);
+  }, [start, end, dataVersion]);
 
   const stats = useMemo(() => {
     if (!meals || !profile) return null;

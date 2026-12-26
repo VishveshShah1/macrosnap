@@ -33,6 +33,8 @@ export type ProcessingLevel = 'whole' | 'processed' | 'ultra_processed';
 
 /** One identified food component. Grams are the model's portion estimate. */
 export interface FoodItem {
+  /** Optional recipe metadata. Amount is the normal serving mass, or a measured total if weighed. */
+  indian?: { id: string; level?: import('../data/indianDishes').OilLevel; amount: number; weighed: boolean };
   name: string;
   estimated_grams: number;
   calories: number;
@@ -97,7 +99,8 @@ export interface Totals {
 /** Raw shape returned by the vision model before any guarding is applied. */
 export interface AnalysisResult {
   dish_name: string;
-  confidence: number;
+  /** Local recipe lookups have no model confidence score. */
+  confidence: number | null;
   items: FoodItem[];
   notes?: string;
 }

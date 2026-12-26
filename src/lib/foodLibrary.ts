@@ -1,3 +1,4 @@
+import { foodKey, recipes, recipeFood, recipeNamed, type Recipe } from './indianFood';
 import type { FoodItem, ProcessingLevel } from './types';
 import { LIBRARY_USDA, type UsdaPart } from '../data/libraryUsda';
 
@@ -14,6 +15,7 @@ import { LIBRARY_USDA, type UsdaPart } from '../data/libraryUsda';
  * is more authoritative than this table.
  */
 export interface LibraryItem {
+  recipe?: Recipe;
   name: string;
   /** What one unit is called: "burger", "large fries", "egg". */
   unit: string;
@@ -335,6 +337,10 @@ export const FOOD_SOURCES: FoodSource[] = [
 /** Turns a library entry plus a count into a normal FoodItem. */
 export function libraryItemToFood(item: LibraryItem, count: number): FoodItem {
   const n = count > 0 ? count : 1;
+  if (item.recipe) {
+    const food = recipeFood(item.recipe, item.grams * n);
+    return n === 1 ? food : { ...food, name: n + ' × ' + food.name };
+  }
   const round1 = (v: number) => Math.round(v * n * 10) / 10;
   return {
     name: count === 1 ? item.name : `${count} × ${item.name}`,
@@ -358,6 +364,23 @@ for (const source of FOOD_SOURCES) {
   for (const item of source.items) item.usdaParts = LIBRARY_USDA[`${source.id}/${item.name}`];
 }
 
+// Append so the existing lib-N ids of menu and coaching entries stay stable.
+const tiers = { gujarati: 'Gujarati', north: 'North Indian', punjabi: 'Punjabi', more: 'More Indian' };
+for (const [tier, name] of Object.entries(tiers)) {
+  const items = recipes.filter(d => ('tier' in d ? d.tier : 'gujarati') === tier).map(recipe => {
+    const { unit, grams } = recipe.servings[0];
+    const food = recipeFood(recipe, grams, 'normal');
+    return {
+      recipe, unit, grams, name: recipe.name, calories: food.calories, protein_g: food.protein_g,
+      carbs_g: food.carbs_g, fat_g: food.fat_g, sugar_g: food.sugar_g ?? 0, sodium_mg: food.sodium_mg ?? 0,
+      potassium_mg: food.potassium_mg ?? 0, processing: food.processing!, refined_carbs: !!food.refined_carbs,
+      estimated: !!recipe.estimated,
+    };
+  });
+  FOOD_SOURCES.push({ id: 'indian-' + tier, kind: 'basics', name, items,
+    note: 'Home recipes · choose the portion and review the oil level.' });
+}
+
 /** Flat list for searching across every source at once. */
 export const ALL_LIBRARY_ITEMS: { source: FoodSource; item: LibraryItem }[] = FOOD_SOURCES.flatMap(
   (source) => source.items.map((item) => ({ source, item })),
@@ -374,4 +397,22 @@ export function libraryItemByLoggedName(name: string): { item: LibraryItem; coun
   const count = m ? parseFloat(m[1]) : 1;
   const hits = ALL_LIBRARY_ITEMS.filter((e) => e.item.name === base);
   return hits.length === 1 ? { item: hits[0].item, count } : null;
+}
+
+const foodIndex = ALL_LIBRARY_ITEMS.map(entry => ({
+  entry,
+  keys: [entry.item.name, ...(entry.item.recipe?.aliases ?? []), entry.source.name].map(foodKey),
+}));
+
+export function findLibraryItems(query: string, indianOnly = false, limit = 40) {
+  const key = foodKey(query);
+  if (!key) return [];
+  const tokens = key.split(' ');
+  const hits = foodIndex.filter(({ entry, keys }) => (!indianOnly || entry.item.recipe) &&
+    (tokens.every(token => keys.some(k => k.includes(token))) ||
+      keys.some(k => k.replace(/ /g, '').includes(tokens.join('')))));
+  const exact = recipeNamed(query);
+  const rank = ({ entry, keys }: typeof hits[number]) => exact && entry.item.recipe === exact ? 0 :
+    keys.includes(key) ? 1 : keys.some(k => k.startsWith(key)) ? 2 : 3;
+  return hits.sort((a, b) => rank(a) - rank(b)).slice(0, limit).map(h => h.entry);
 }

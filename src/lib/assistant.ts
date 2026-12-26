@@ -1,5 +1,5 @@
 import { abortError, isAbortError, structured, type AiPart } from './ai';
-import { isSupplementEntry, normalisePlan, recentFoodId } from './assistantLogic';
+import { isSupplementEntry, normalisePlan, otherReadings, recentFoodId } from './assistantLogic';
 import {
   ACTION_DOCS,
   ACTION_OPTIONS,
@@ -14,7 +14,7 @@ import {
 } from './assistantTypes';
 import { COACH_RULES } from './coach';
 import { addDays, dayKey } from './day';
-import { getDayLog, getExercises, getLastSessionFor, getRecipes, getRoutines, getSavedMeals, getStreak, getWeightGoal, getWeights, getWorkoutForDay } from './db';
+import { getDayLog, getExercises, getLastSessionFor, getRecentExerciseIds, getRecipes, getRoutines, getSavedMeals, getStreak, getWeightGoal, getWeights, getWorkoutForDay } from './db';
 import type { ExerciseKind } from './exercises';
 import { fastHours, fastingStreak, getActiveFast, getFastHistory, type Fast } from './fasting';
 import { buildGoalPlan } from './goal';
@@ -24,13 +24,14 @@ import { getRecentFoods, type RecentFood } from './logging';
 import { getPlan, getShoppingList, type PlanEntry, type ShoppingItem } from './planner';
 import { WEEKDAYS, getReminderPrefs, type Reminder } from './remindersCore';
 import { activeRest } from './restAlert';
+import { LEAN_BULK_PROGRAMS } from './routines';
 import { getSupplements, type Supplement } from './supplements';
 import { defaultWaterGoalMl, getWaterGoalMl, type DayTargets } from './targets';
 import { allTrackers, type TrackerDef } from './trackers';
 import type { DayLog, Exercise, MealEntry, Recipe, Routine, SavedMeal, Totals, UserProfile, WeightEntry } from './types';
 import { formatWeight } from './units';
 import { MissingApiKeyError, VisionApiError } from './vision';
-import { getExerciseScreen } from './voiceRegistry';
+import { getCardioScreen, getExerciseScreen } from './voiceRegistry';
 import { setLabel } from './setFormat';
 import { getActiveSession, suggestNext, type WorkoutSession } from './workout';
 
@@ -72,7 +73,16 @@ const screenList = SCREEN_IDS.map((id) => `- ${id}: ${SCREENS[id].say}`).join('\
  */
 export const PLANNER_SYSTEM = `You are the voice assistant inside MacroSnap, a food, gym and health tracking app. The person talks to the app; you choose which app actions to run and the short reply the app speaks. You never change anything yourself: the app runs each action with its own functions, checks it, and reads back the results.
 
-Every request has four parts: CONTEXT (what the app knows right now, with ids), WAITING FOR AN ANSWER (a food card or question the app asked, if any), RECENT CONVERSATION, and last, on its own, exactly what the person just said. It comes from speech recognition, so expect misheard words and read them sensibly (for example "4" heard for "for").
+Every request has four parts: CONTEXT (what the app knows right now, with ids), WAITING FOR AN ANSWER (a food card or question the app asked, if any), RECENT CONVERSATION, and last, on its own, what the person just said. OTHER READINGS may come before it: the speech recogniser's other guesses at the same words.
+
+Hearing them:
+- Their words come from speech recognition, often in a loud gym, so expect wrong words, even several in one sentence. Before you choose, work out what they meant: find the request that SOUNDS like the words and fits the moment (the open screen, the running workout, the exercises done today and lately, the last set, the conversation).
+- "lock", "look", "luck", "long" or "blog" before a weight or a food is "log". "rubs", "wraps", "ribs" or "wrecks" after a number is "reps" when they are giving a set. "4" may be "for".
+- An exercise name that is not listed is almost always a listed one misheard: "shoulder pressure tree" is Shoulder Press Machine, "lap pull down" is Lat Pulldown, "leg girl" or "light girl" is a leg curl. Return the target_id of the one meant. When several fit ("shoulder press"), take the one open on Log sets, else the one planned in the running workout, else done today, else done lately; ask which only when that still leaves more than one. An exercise that is clearly a different one the app does not list ("landmine press") goes in name, with no target_id.
+- A garbled sentence with a weight and a number of reps in it is log_set. The same goes for food, trackers, routines and screens: match the sound to what CONTEXT lists.
+- Never say you did not understand, or ask them to repeat it, when one request fits. Ask only for the piece that is missing.
+- Numbers stay as heard: never change, add or swap one because another seems likelier. The one exception is a word that sounds the same as the count, in a set with its weight said: "90 pounds for egg wraps" is 90 for 8. Without a weight ("I had egg wraps") it is food. A "$" or "£" in a set is noise ("225 for $5" is 225 for 5). A misheard word is never a yes, a no, a delete or an undo: those count only when clearly said. For delete_set, give target_id only when the exercise was heard by its listed name; otherwise put the words heard in name.
+- When you worked out a misheard name, use its proper name in say ("Logging your Shoulder Press Machine set."), so a wrong guess is noticed.
 
 The coach's rules apply to everything you say:
 ${COACH_RULES}
@@ -88,7 +98,7 @@ The reply (say):
 - When a food card or a question (a delete, a big weigh-in change) goes up or is waiting, say is one short plain statement: no question, no offer, no "let me know". The app's own question follows it, and anything else that invites an answer makes the person's yes count for nothing.
 - Answer simple facts from CONTEXT yourself (calories or protein left, water today and what is left of the water goal, sugar or sodium so far, the logging streak, latest weight). If CONTEXT lacks the answer, use ask_coach for questions about their history or for advice, or say you do not know. Never invent numbers.
 - Sugar and sodium have no daily targets, on purpose: give the amount eaten, never a limit, an allowance or an amount left.
-- With ask_coach, say only "Let me look at your history." and nothing else: the app speaks the coach's answer.
+- With ask_coach for a question, say only "Let me look at your history." and nothing else: the app speaks the coach's answer.
 
 Actions (type: meaning and the fields it reads):
 ${catalogue}
@@ -103,13 +113,17 @@ Fields:
 - Deletes find the record from target_id or name, day and time. Never put an amount from CONTEXT or the conversation into a delete; the only numbers a delete takes are a set number they said (delete_set's amount) and a clock time they said or chose from the app's own "Which …" question (time).
 
 Choosing actions:
+- Preserve Indian dish names, counts and household units like katori, vati and chamchi verbatim in log_food text. Keep all components and oil levels together.
 - Food they describe goes to log_food (text = the food in their words, with amounts); the app estimates it and shows a card. Saved meals and recipes go to log_saved with their id; menu and restaurant items to log_saved with name. Water goes to add_water; any other drink is food.
 - A food they have had before ("log my usual oats", "oats again", "same coffee as yesterday") is log_saved with option usual: the id from Recent foods, Saved meals or Recipes when one fits, else name = the food alone; from_day = the day they had it before, day = the day they eat it now ('' for today).
 - Recent foods are only for a food they say they have had before (usual, again, same, my regular, as always); any other food they describe is log_food, even when it is listed.
+- Eating a whole logged meal again ("yesterday's chicken bowl again") is copy_meals with its meal- id, else name = its title and from_day.
 - A change to a meal already logged (the grams of one food in it, its meal, its day or its time) is edit_meal with its meal- id and text = that food. A change to the waiting food card is fix_food.
+- Servings of a logged meal, taking one food out of it or moving one food to another meal is edit_meal option servings, remove_item or move_item.
 - Keeping a logged meal as a saved meal is save_meal (text = the new name they give it; name = the logged meal's title only when it has no id). Accepting the waiting card and keeping it ("add it and save it as my usual breakfast") is confirm, then save_meal with only text (no target_id, no meal).
-- Blood sugar goes to log_glucose, body weight to log_weight, a set to log_set (text = the set exactly as spoken). When the Log sets screen is open and they name no exercise, leave target_id and name empty.
+- Blood sugar goes to log_glucose, body weight to log_weight, a set to log_set (text = the set as spoken, every number exactly as heard). When the Log sets screen is open and they name no exercise, leave target_id and name empty.
 - Time, distance or calories on a cardio machine is log_cardio, never log_set. Ending the running workout without keeping it ("cancel this workout", "scrap my workout") is discard_workout, never cancel; finishing it ("I'm finished", "that's my workout") is finish_workout.
+- Which plates to load is plates: the app does the plate maths, never your own arithmetic.
 - Deleting a set, a tracker or blood sugar reading, a GLP-1 dose or a finished fast is delete_set, delete_reading, delete_dose or delete_fast; the app finds the record and asks first. Blood sugar is tracker-glucose. An insulin shot is delete_reading with tracker-insulin; delete_dose is only for a GLP-1 dose.
 - "Delete that" or "delete the last one" reaches you only when the app had nothing of its own left to reverse, or its newest change was a delete: it never means undo; it means a record named in RECENT CONVERSATION; when it is unclear which, ask a short open question.
 - A food card is waiting: a clear yes means confirm; a change ("make it three eggs", "no butter") means fix_food; turning it down means cancel; editing grams or the time by hand means edit_card. A yes together with a change ("yeah, make it three eggs", "add it but with no butter") is fix_food alone, never confirm: the app asks about the corrected card. A yes with editing by hand is edit_card alone. If they accept it and add a separate food ("yes, and a coffee"), return confirm, then log_food.
@@ -119,6 +133,7 @@ Choosing actions:
 - Planning the week's meals is plan_week; planning a workout is plan_workout (the app reads the plan back and asks before starting it); meal ideas that fit what is left today are suggest_meal. Never ask_coach for these.
 - Making a fast their usual is set_fast_protocol (never start_fast); the full vitamin and mineral panel on Today is set_nutrient_panel; syncing Health Connect is health_sync.
 - Reminder days go in days, exactly as they said them; "only on weekdays" changes the days and leaves the time alone.
+- An export or PDF is open_screen with its export_ screen; amount = days only if they said a span.
 - Never use actions to change targets, goals, API keys, the AI model, GLP-1 settings or backups, or to reset anything: say it is done by hand and, where it helps, open that screen.
 
 Screens (screen id: what people call it):
@@ -166,8 +181,15 @@ export interface VoiceContextData {
   reminders?: Reminder[];
   /** null = no workout running. */
   session?: WorkoutSession | null;
+  /** Exercise ids with a set today, in order, and those done lately, newest first: what a half-heard name most likely means. */
+  doneToday?: number[];
+  doneLately?: number[];
   /** The Log sets screen while it is open (voiceRegistry); null = not open. */
   screen?: { exerciseId: number; name: string; kind: ExerciseKind } | null;
+  /** The Log sets screen while it shows a cardio machine (voiceRegistry's cardio handle); null = not open. */
+  cardioScreen?: { exerciseId: number; name: string } | null;
+  /** The lean bulk programs edit_routine option program can add (routines.ts LEAN_BULK_PROGRAMS). */
+  programs?: { id: string; label: string }[];
   /** restAlert.activeRest(); null = no rest running. */
   rest?: { endsAt: number } | null;
   /** null = not fasting. */
@@ -195,6 +217,8 @@ const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', '
 const SAVED_CAP = 30;
 const RECENT_CAP = 15;
 const SHOP_CAP = 40;
+const LATELY_CAP = 15;
+const LATELY_DAYS = 60;
 const PLAN_MEAL_ORDER = ['breakfast', 'lunch', 'dinner', 'snack', 'supplements'];
 
 /** A name the person typed, made safe for one table cell: no line breaks (they could fake new CONTEXT lines), no '|'. */
@@ -412,11 +436,23 @@ export function formatVoiceContext(data: VoiceContextData): VoiceContext {
 
   if (data.trackers) table('Trackers (id | label | unit)', data.trackers.map((d) => ({ id: `tracker-${d.id}`, cells: [cell(d.label), trackerUnit(d)] })), 'none');
 
+  // Exercises by id as "Leg Press (ex-12)"; one that was deleted since is left out.
+  const named = (list: number[] | undefined) =>
+    (list ?? [])
+      .map((id) => data.exercises?.find((e) => e.id === id))
+      .filter((e): e is Exercise => !!e)
+      .map((e) => `${cell(e.name)} (ex-${e.id})`)
+      .join('; ');
   if (data.session === null) lines.push('Workout: none running.');
   else if (data.session) {
     const minutes = Math.max(0, Math.round((nowMs - data.session.startTs) / 60_000));
-    lines.push(`Workout running: ${cell(data.session.name || 'Workout')}, ${minutes} min so far.`);
+    const planned = named(data.session.planned?.map((p) => p.exerciseId));
+    lines.push(`Workout running: ${cell(data.session.name || 'Workout')}, ${minutes} min so far.${planned ? ` Planned: ${planned}.` : ''}`);
   }
+  const doneToday = named(data.doneToday);
+  if (doneToday) lines.push(`Exercises done today, in order: ${doneToday}.`);
+  const doneLately = named(data.doneLately?.filter((id) => !data.doneToday?.includes(id)).slice(0, LATELY_CAP));
+  if (doneLately) lines.push(`Exercises done lately, newest first: ${doneLately}.`);
   if (data.screen) {
     const id = `ex-${data.screen.exerciseId}`;
     ids.add(id);
@@ -424,6 +460,14 @@ export function formatVoiceContext(data: VoiceContextData): VoiceContext {
     if (data.screenSets?.last) line += ` Last set today: ${data.screenSets.last}.`;
     if (data.screenSets?.suggestion) line += ` The screen's suggested next set: ${data.screenSets.suggestion}.`;
     lines.push(line);
+  } else if (data.cardioScreen) {
+    // One panel shows per screen, so the two handles never both hold; if they ever did, the strength screen wins, as
+    // in the executors.
+    const id = `ex-${data.cardioScreen.exerciseId}`;
+    ids.add(id);
+    lines.push(
+      `Log sets screen: open on ${cell(data.cardioScreen.name)} (${id}, cardio machine): a session they say goes to log_cardio with no name; delete_set with no name deletes its newest session.`,
+    );
   }
   if (data.rest && data.rest.endsAt > nowMs) {
     const s = Math.ceil((data.rest.endsAt - nowMs) / 1000);
@@ -440,6 +484,11 @@ export function formatVoiceContext(data: VoiceContextData): VoiceContext {
       };
       table('Routines (id | name | days | exercises)', data.routines.map((r) => ({ id: `routine-${r.id}`, cells: [cell(r.name), days(r), inside(r)] })), 'none');
     } else table('Routines (id | name | days)', data.routines.map((r) => ({ id: `routine-${r.id}`, cells: [cell(r.name), days(r)] })), 'none');
+  }
+  // The ready-made lean bulk programs, on one line like the exercises (each entry still "id | label").
+  if (data.programs?.length) {
+    for (const p of data.programs) ids.add(p.id);
+    lines.push(`Lean bulk programs (edit_routine option program): ${data.programs.map((p) => `${p.id} | ${cell(p.label).replace(/;/g, ',')}`).join('; ')}.`);
   }
 
   // Every exercise, grouped by how its sets are measured (one heading per kind instead of a kind on every row:
@@ -502,7 +551,7 @@ export async function buildVoiceContext(input: PlanInput): Promise<VoiceContext>
   const today = dayKey(now);
   const viewedDay = input.viewedDay || today;
   const yesterday = addDays(today, -1);
-  const [todayLog, viewedLog, weights, savedMeals, recipes, supplements, plan, trackers, routines, exercises, reminderPrefs, session, fast, glp1, waterGoalMl, streak, recentFoods, shopping, yesterdayLog, goalRow, fastHistory] =
+  const [todayLog, viewedLog, weights, savedMeals, recipes, supplements, plan, trackers, routines, exercises, reminderPrefs, session, fast, glp1, waterGoalMl, streak, recentFoods, shopping, yesterdayLog, goalRow, fastHistory, workToday, doneLately] =
     await Promise.all([
       attempt(() => getDayLog(today)),
       viewedDay !== today ? attempt(() => getDayLog(viewedDay)) : Promise.resolve(undefined),
@@ -530,11 +579,18 @@ export async function buildVoiceContext(input: PlanInput): Promise<VoiceContext>
       viewedDay !== yesterday ? attempt(() => getDayLog(yesterday)) : Promise.resolve(undefined),
       attempt(getWeightGoal),
       attempt(() => getFastHistory(60)),
+      attempt(() => getWorkoutForDay(today)),
+      attempt(() => getRecentExerciseIds(addDays(today, -LATELY_DAYS))),
     ]);
   const screen = attemptSync(() => {
     const h = getExerciseScreen();
     return h ? { exerciseId: h.exerciseId, name: h.name, kind: h.kind } : null;
   });
+  const cardioScreen = attemptSync(() => {
+    const h = getCardioScreen();
+    return h ? { exerciseId: h.exerciseId, name: h.name } : null;
+  });
+  const programs = attemptSync(() => LEAN_BULK_PROGRAMS.map((p) => ({ id: p.id, label: p.label })));
   const rest = attemptSync(() => activeRest());
   // The weight goal as weights and dates (buildGoalPlan's calorie fields are dropped here).
   let goal: VoiceContextData['goal'];
@@ -606,6 +662,8 @@ export async function buildVoiceContext(input: PlanInput): Promise<VoiceContext>
     reminders: reminderPrefs?.list,
     session,
     screen,
+    cardioScreen,
+    programs,
     rest,
     fast,
     glp1,
@@ -618,6 +676,8 @@ export async function buildVoiceContext(input: PlanInput): Promise<VoiceContext>
     routineExercises,
     fastHistory,
     screenSets,
+    doneToday: workToday?.map((g) => g.exercise.id),
+    doneLately,
   });
 }
 
@@ -641,9 +701,10 @@ const sameWords = (a: string, b: string) => a.toLowerCase().replace(/[^a-z0-9]+/
 
 /**
  * The per-turn parts: CONTEXT, what is waiting, the recent turns, then what they said ALONE as the last part
- * (the e2e fakes route on it). No part is ever empty: Claude rejects empty text blocks.
+ * (the e2e fakes route on it). No part is ever empty: Claude rejects empty text blocks. The recogniser's other
+ * readings, when there are any worth sending, go just before it.
  */
-export function plannerParts(input: Pick<PlanInput, 'utterance' | 'history' | 'pending'>, contextText: string): AiPart[] {
+export function plannerParts(input: Pick<PlanInput, 'utterance' | 'history' | 'pending' | 'alsoHeard'>, contextText: string): AiPart[] {
   const said = plannerUtterance(input.utterance) || '(nothing heard)';
 
   const waiting = input.pending
@@ -659,10 +720,15 @@ export function plannerParts(input: Pick<PlanInput, 'utterance' | 'history' | 'p
     .map((turn) => `${turn.role === 'user' ? 'Person' : 'MacroSnap'}: ${clip(turn.text, MAX_TURN_CHARS)}`)
     .filter((line) => !line.endsWith(': '));
 
+  const others = otherReadings(said, input.alsoHeard ?? []).map((x) => clip(x, MAX_TURN_CHARS));
+
   return [
     { type: 'text', text: `CONTEXT (what the app knows right now; use these ids for target_id):\n${contextText || 'Nothing could be read.'}` },
     { type: 'text', text: waiting },
     { type: 'text', text: recent.length ? `RECENT CONVERSATION (oldest first):\n${recent.join('\n')}` : 'RECENT CONVERSATION: none yet.' },
+    ...(others.length
+      ? [{ type: 'text' as const, text: `OTHER READINGS (the recogniser's other guesses at the words that follow; often wrong too, so use them only to work out a misheard word):\n${others.map((x) => `- ${x}`).join('\n')}` }]
+      : []),
     { type: 'text', text: said },
   ];
 }

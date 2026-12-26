@@ -6,7 +6,7 @@ const APP = process.argv[2] || require('path').resolve(__dirname, '../..');
 const ts = require(path.join(APP, 'node_modules', 'typescript'));
 const OUT = path.join(__dirname, 'build');
 fs.mkdirSync(OUT, { recursive: true });
-for (const [src, dst] of [['voice.web.ts', 'voice.js'], ['speech.web.ts', 'speech.js'], ['keepAwake.web.ts', 'keepAwake.js']]) {
+for (const [src, dst] of [['recognition.ts', 'recognition.js'], ['exercises.ts', 'exercises.js'], ['voice.web.ts', 'voice.js'], ['speech.web.ts', 'speech.js'], ['keepAwake.web.ts', 'keepAwake.js']]) {
   const code = fs.readFileSync(path.join(APP, 'src/lib', src), 'utf8');
   const out = ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } });
   fs.writeFileSync(path.join(OUT, dst), out.outputText);
@@ -333,6 +333,23 @@ const recorder = () => {
     doc.dispatchEvent(new Event('visibilitychange'));
     await sleep(5);
     ok(window.__wake.held === 0, 'not re-acquired once unwanted');
+  }
+
+  // Gym words: the other guesses arrive before the end, and the first reading is the one used, numbers included.
+  for (const opts of [{ single: true, vocabulary: 'gym' }, { single: true, owner: 'assistant', vocabulary: 'gym' }]) {
+    const a = recorder();
+    a.cb.onSample = (x) => a.log.push(['sample', x.alternatives.join('|')]);
+    const h = await voice.startVoice(a.cb, opts);
+    await sleep(5);
+    const rec = R.active;
+    const guesses = Object.assign(['lock 30 lb for 9 rubs', 'log 30 lb for 9 reps', 'log 13 lb for 9 reps'].map((transcript) => ({ transcript, confidence: 0.5 })), { isFinal: true });
+    if (rec) { fire(rec, 'result', { resultIndex: 0, results: [guesses] }); rec._end(); }
+    await sleep(20);
+    const kinds = a.log.map((e) => e[0]);
+    const end = a.log.find((e) => e[0] === 'end');
+    ok(kinds.indexOf('sample') !== -1 && kinds.indexOf('sample') < kinds.indexOf('end'), 'gym words: other guesses before the end', JSON.stringify(a.log));
+    ok(end?.[1] === 'lock 30 lb for 9 rubs', 'gym words: the first reading is the one used', JSON.stringify(a.log));
+    h?.cancel();
   }
 
   console.log(`${pass}/${pass + fail} passed`);

@@ -37,7 +37,13 @@ import type { CardioEntry, Exercise, SetType, WorkoutSet } from '@/lib/types';
 import { BAR, platesPerSide, suggestNext, type Suggestion } from '@/lib/workout';
 import { setSupersetFor } from '@/lib/db';
 import { startVoice, voiceSupported, type VoiceHandle } from '@/lib/voice';
-import { registerExerciseScreen, type ExerciseScreenHandle, type VoiceSetOutcome } from '@/lib/voiceRegistry';
+import {
+  registerCardioScreen,
+  registerExerciseScreen,
+  type CardioScreenHandle,
+  type ExerciseScreenHandle,
+  type VoiceSetOutcome,
+} from '@/lib/voiceRegistry';
 import { parseSpokenSet, voiceExample } from '@/lib/voiceSet';
 import { updateGymWidget } from '@/widget/update';
 
@@ -821,7 +827,7 @@ function SayYourSet({
           if (text.trim()) onHeard(text);
         },
       },
-      { single: true },
+      { single: true, vocabulary: 'gym' },
     );
     if (h) handle.current = h;
     else setListening(false);
@@ -953,6 +959,27 @@ function CardioPanel({ exercise, day }: { exercise: Exercise; day: string }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  // While this screen is in front, the voice assistant knows which machine it shows (voiceRegistry.ts): a session said
+  // with no machine name goes to it, and "delete that session" finds its newest one. Registered on focus, like
+  // StrengthPanel's handle: a screen pushed on top takes over, and coming back registers this one again. The name and
+  // day are read through `live`, refreshed every render, so a day change shows without registering again.
+  const live = useRef({ exercise, day });
+  live.current = { exercise, day };
+  useFocusEffect(
+    useCallback(() => {
+      const handle: CardioScreenHandle = {
+        exerciseId: exercise.id,
+        get name() {
+          return live.current.exercise.name;
+        },
+        get day() {
+          return live.current.day;
+        },
+      };
+      return registerCardioScreen(handle);
+    }, [exercise.id]),
+  );
 
   useEffect(() => {
     if (minutes || distance || level || floors || feet) return;

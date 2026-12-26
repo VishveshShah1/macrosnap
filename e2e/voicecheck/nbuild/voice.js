@@ -6,6 +6,7 @@ exports.voiceBusy = voiceBusy;
 exports.onVoiceIdle = onVoiceIdle;
 exports.ensureMicPermission = ensureMicPermission;
 exports.startVoice = startVoice;
+const recognition_1 = require("./recognition");
 const react_native_1 = require("react-native");
 const macrosnapNative_1 = require("./macrosnapNative");
 const speech_1 = require("./speech");
@@ -147,6 +148,11 @@ async function ensureMicPermission() {
 async function startVoice(cb, opts = {}) {
     const owner = opts.owner ?? 'screen';
     const mod = macrosnapNative_1.nativeModule;
+    const hints = opts.vocabulary === 'gym' ? recognition_1.gymHints : owner === 'assistant' || opts.vocabulary === 'test' ? recognition_1.commandHints :
+        opts.vocabulary === 'meal' ? recognition_1.foodHints : [];
+    const locale = (0, recognition_1.language)() || null;
+    const begin = () => mod.startSpeechWithHints && hints.length
+        ? mod.startSpeechWithHints(locale, hints) : mod.startSpeech(locale);
     if (!mod || !voiceSupported()) {
         cb.onError('Voice typing is not available on this phone.', 'unavailable');
         return null;
@@ -240,7 +246,7 @@ async function startVoice(cb, opts = {}) {
     }
     nativeStarter = session;
     try {
-        await mod.startSpeech(null);
+        await begin();
     }
     catch (e) {
         if (!active)
@@ -273,12 +279,14 @@ async function startVoice(cb, opts = {}) {
             heardSomething = true;
             cb.onText(join(committed, text));
         }),
-        mod.addListener('onSpeechResult', ({ text }) => {
+        mod.addListener('onSpeechResult', ({ text, alternatives }) => {
             if (!active)
                 return;
             if (text) {
                 heardSomething = true;
-                committed = join(committed, text);
+                const sample = (0, recognition_1.recognitionSample)(text, hints.length ? alternatives : []);
+                cb.onSample?.(sample);
+                committed = join(committed, sample.chosen);
             }
             cb.onText(committed);
         }),
@@ -303,7 +311,7 @@ async function startVoice(cb, opts = {}) {
                     return end();
                 // A phrase finished: listen for the next one.
                 nativeStarter = session;
-                mod.startSpeech(null).catch(() => end());
+                begin().catch(() => end());
                 return;
             }
             if (error === NO_SPEECH || error === NO_MATCH) {

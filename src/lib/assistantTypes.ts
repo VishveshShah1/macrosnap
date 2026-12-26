@@ -97,6 +97,7 @@ export const ACTION_TYPES = [
   'edit_routine',
   'create_exercise',
   'plan_workout',
+  'plates',
   // Planning
   'plan_meal',
   'plan_week',
@@ -140,6 +141,7 @@ export const GYM_ACTION_TYPES = [
   'edit_routine',
   'create_exercise',
   'plan_workout',
+  'plates',
 ] as const satisfies readonly ActionType[];
 
 /**
@@ -168,6 +170,9 @@ export const CARD_OPTIONS: Partial<Record<ActionType, readonly string[]>> = {
   set_reminder: ['delete'],
   edit_routine: ['delete'],
   edit_supplement: ['add', 'delete'],
+  // Batch 3: taking one food out of a logged meal, and clearing the coach chat.
+  edit_meal: ['remove_item'],
+  ask_coach: ['clear'],
 };
 
 /** Whether this action leaves something waiting for an answer (normalisePlan keeps one per turn, last). */
@@ -229,7 +234,7 @@ export const ACTION_OPTIONS: Partial<Record<ActionType, readonly string[]>> = {
   add_water: ['remove'],
   log_saved: ['usual'],
   set_units: ['kg', 'lb'],
-  set_appearance: ['dark', 'light', 'system'],
+  set_appearance: ['dark', 'light', 'system', 'bubble_tl', 'bubble_tr', 'bubble_bl', 'bubble_br'],
   log_set: ['normal', 'warmup', 'drop', 'failure'],
   repeat_set: ['normal', 'warmup', 'drop', 'failure'],
   log_glucose: ['fasting', 'before_meal', 'after_meal', 'bedtime', 'other'],
@@ -238,13 +243,15 @@ export const ACTION_OPTIONS: Partial<Record<ActionType, readonly string[]>> = {
   log_glp1_dose: SITE_IDS,
   plan_meal: ['remove'],
   edit_shopping: ['tick', 'untick', 'remove', 'clear_ticked', 'from_plan'],
-  set_reminder: ['delete'],
-  edit_routine: ['create', 'add_exercise', 'remove_exercise', 'add_days', 'remove_days', 'set_days', 'split', 'delete'],
+  set_reminder: ['delete', 'test'],
+  edit_routine: ['create', 'add_exercise', 'remove_exercise', 'add_days', 'remove_days', 'set_days', 'split', 'delete', 'program'],
   create_exercise: ['chest', 'back', 'shoulders', 'legs', 'arms', 'core', 'cardio'],
   edit_supplement: ['add', 'daily_on', 'daily_off', 'delete'],
   plan_week: ['next_week'],
   set_fast_protocol: ['13:11', '14:10', '16:8', '18:6', '20:4', 'omad', '36h'],
   plan_workout: ['auto', 'push', 'pull', 'legs', 'upper', 'full'],
+  edit_meal: ['servings', 'remove_item', 'move_item'],
+  ask_coach: ['clear'],
 };
 
 /**
@@ -260,7 +267,7 @@ export const ACTION_TARGET_PREFIXES: Record<ActionType, readonly string[]> = {
   edit_card: [],
   log_saved: ['saved-', 'recipe-', 'recent-', 'lib-'],
   log_planned: ['plan-'],
-  copy_meals: [],
+  copy_meals: ['meal-'],
   add_water: [],
   log_supplement: ['supp-'],
   edit_supplement: ['supp-'],
@@ -296,9 +303,10 @@ export const ACTION_TARGET_PREFIXES: Record<ActionType, readonly string[]> = {
   discard_workout: [],
   log_cardio: ['ex-'],
   delete_set: ['ex-'],
-  edit_routine: ['routine-'],
+  edit_routine: ['routine-', 'lb-'],
   create_exercise: [],
   plan_workout: [],
+  plates: [],
   plan_meal: ['saved-', 'recipe-', 'lib-', 'plan-'],
   plan_week: [],
   add_shopping: [],
@@ -321,16 +329,18 @@ export const ACTION_TARGET_PREFIXES: Record<ActionType, readonly string[]> = {
  * assistantActions.ts / gymActions.ts / voiceMode.ts implement exactly this; keep them in step.
  */
 export const ACTION_DOCS: Record<ActionType, string> = {
-  open_screen: 'Open a screen. screen = a screen id. For one tracker also set target_id (tracker-…); for one exercise target_id (ex-…).',
+  open_screen:
+    'Open a screen. screen = a screen id. For one tracker also set target_id (tracker-…); for one exercise target_id (ex-…). On an export screen (export_…) amount = the days they said (7, 30, 90 or 365: a week, a month, three months, a year), else -1; the app then makes the file.',
   show_day: 'Show another day on Today (on the Gym tab, the Gym tab shows that day instead). day.',
   log_food:
     'Estimate food the person describes and put it on a card for them to accept. text = the food in their words with amounts ("2 eggs and a slice of toast"); meal; day. Not for saved meals, recipes or menu items (use log_saved). One per request.',
   fix_food: 'Change the food card that is waiting. text = the correction ("make it three eggs", "no butter").',
   edit_card: 'Open the waiting food card on the full review screen (to change grams or the time by hand).',
   log_saved:
-    'Log a saved meal or recipe at once (target_id saved-/recipe-), or put a menu/restaurant item on a card to accept (target_id lib- or name). amount = servings (default 1); meal; day = the day they eat it now. option usual when they mean a food they have had before ("my usual oats", "oats again", "same coffee as yesterday"): a recent food (target_id recent-) only then; name is then the food alone and from_day the day they had it before, if said.',
+    'Log a saved meal or recipe at once (target_id saved-/recipe-), or put a menu/restaurant item on a card to accept (target_id lib- or name). amount = servings (default 1), or with unit g, kg, lb or oz the weight they said ("200 grams of my oats"; saved meals, recipes and recent foods only); meal; day = the day they eat it now. option usual when they mean a food they have had before ("my usual oats", "oats again", "same coffee as yesterday"): a recent food (target_id recent-) only then; name is then the food alone and from_day the day they had it before, if said.',
   log_planned: "Log a meal from today's plan. target_id (plan-…) or meal.",
-  copy_meals: 'Copy meals from another day (never supplements). from_day; meal (none = every meal); day = where to (default today).',
+  copy_meals:
+    'Copy meals from another day (never supplements). from_day; meal (none = every meal); day = where to (default today). To log ONE earlier meal again ("the chicken bowl again"): target_id (meal-…), or name = its title with from_day = its day if said; meal = the slot it goes in (none = its own); day = where to.',
   add_water:
     'Add water. amount + unit (ml, l, fl_oz, cup, glass); "a glass" = amount 1, unit glass. option = remove to take some off ("take a glass off", "I logged too much water"); amount stays positive.',
   log_supplement: 'Log a saved supplement. target_id (supp-…) or name; amount = servings (default 1).',
@@ -342,7 +352,7 @@ export const ACTION_DOCS: Record<ActionType, string> = {
     'Log a saved meal automatically ("auto-log my protein shake every morning"). target_id (saved-…) or name; meal; days as said (none = every day); on = off to stop. Switching it on asks first.',
   delete_meal: 'Delete a logged meal; the app asks first. target_id (meal-…) or name, or none for the most recent; day. One per request.',
   edit_meal:
-    'Change a meal already logged, at once (the app reads it back with Undo). target_id (meal-…), or name = its title with from_day = its day when it is not listed. text = the food inside it whose amount changes, amount + unit = its new amount as said (g, kg, lb or oz); meal, day, time = where it moves to. Never for the waiting food card (that is fix_food).',
+    'Change a meal already logged, at once (the app reads it back with Undo). target_id (meal-…), or name = its title with from_day = its day when it is not listed. text = the food inside it whose amount changes, amount + unit = its new amount as said (g, kg, lb or oz); meal, day, time = where it moves to. option servings: amount = the servings they said ("2 servings"). option remove_item (the app asks first): text = the food to take out. option move_item: text = the food, meal/day/time = where that food alone goes ("move the coffee to snacks"). Never for the waiting food card (that is fix_food).',
   save_meal:
     "Keep a meal already logged as a saved meal, at once. target_id (meal-…), or name = the logged meal's title with from_day = its day, or meal = everything logged in that slot (today, or from_day), never the slot named in the new meal's name; none = the meal logged most recently. text = the new name they give it. Never the waiting food card: to accept it and keep it, return confirm, then save_meal with only text.",
   scan_food: 'Open the camera to photograph food.',
@@ -372,7 +382,7 @@ export const ACTION_DOCS: Record<ActionType, string> = {
     "Delete a finished fast; the app asks first. day = the day it began, time = the clock it began if they said one or picked one from the app's question (none = the newest finished fast). A running fast is ended with end_fast, never deleted. One per request.",
   start_workout: "Start a workout. target_id (routine-…) or name (\"push\", \"upper\"); none = today's planned day.",
   log_set:
-    'Log a set. target_id (ex-…) or name; none = the exercise open on screen. text = the set exactly as spoken ("80 kilos for 8", "bodyweight for 12", "45 seconds"); option = set type if said.',
+    'Log a set. target_id (ex-…) or name; none = the exercise open on screen. text = the set as spoken, every number exactly as heard ("80 kilos for 8", "bodyweight for 12", "45 seconds"); option = set type if said.',
   repeat_set: 'Log the same set again ("same again"). target_id/name or none for the current exercise.',
   start_rest: 'Start the rest timer. amount + unit (s or min); none = their usual rest.',
   stop_rest: 'Stop the rest timer.',
@@ -382,15 +392,17 @@ export const ACTION_DOCS: Record<ActionType, string> = {
   discard_workout:
     'Throw away the running workout without keeping it ("cancel this workout", "scrap it"); its sets stay in the log; the app asks first.',
   log_cardio:
-    'Log a cardio machine session at once. target_id (ex-… from Cardio machines) or name ("treadmill", "rower"); text = the session exactly as spoken, units included ("30 minutes, 5 k, 320 calories", "20 minutes at level 8", "25 minutes, 60 floors"); day. Needs the minutes; calories only if they said them.',
+    'Log a cardio machine session at once. target_id (ex-… from Cardio machines) or name ("treadmill", "rower"); none = the machine open on the Log sets screen; text = the session exactly as spoken, units included ("30 minutes, 5 k, 320 calories", "20 minutes at level 8", "25 minutes, 60 floors"); day. Needs the minutes; calories only if they said them.',
   edit_routine:
-    'Change the routines (read what is in each from CONTEXT yourself). target_id (routine-…) or name = the routine; text = exercise names, comma separated; days as said. option create: name = the new routine\'s name, text = its exercises, days. option add_exercise or remove_exercise: text. option add_days ("put legs on Friday"), remove_days ("take legs off Friday") or set_days ("move legs to Friday", "push on Monday and Thursday"): days. option split: amount = days a week (2-7) for a ready-made split. option delete (the app asks first).',
+    'Change the routines (read what is in each from CONTEXT yourself). target_id (routine-…) or name = the routine; text = exercise names, comma separated; days as said. option create: name = the new routine\'s name, text = its exercises, days. option add_exercise or remove_exercise: text. option add_days ("put legs on Friday"), remove_days ("take legs off Friday") or set_days ("move legs to Friday", "push on Monday and Thursday"): days. option split: amount = days a week (2-7) for a ready-made split. option program: target_id (lb-…) = a lean bulk program from CONTEXT, added as routines. option delete (the app asks first).',
   plan_workout:
     'Plan a workout with AI and start it once they agree ("plan me a 45 minute leg workout"). option = the focus (auto, push, pull, legs, upper, full; auto when they did not say); amount + unit (min or h) = the time they said. The app reads the plan back and asks before starting.',
+  plates:
+    'Which plates to load for a total weight on the bar ("what plates for 100 kilos?"); the app works it out. amount + unit (kg or lb; none = their unit) = the total as said; amount2 = the bar\'s weight if they said one.',
   create_exercise:
     'Add a custom exercise ("add an exercise called hack squat machine"). name = its name as said; option = its muscle group (chest, back, shoulders, legs, arms, core or cardio). The app works out the equipment and how it is measured from their words.',
   delete_set:
-    'Delete a logged workout set; the app picks it and asks first. target_id (ex-…) or name; none = the exercise open on screen, else their newest set. amount = the set number on the Log sets screen if they said one ("set 3"), never its weight or reps; day. One per request.',
+    'Delete a logged workout set; the app picks it and asks first. target_id (ex-…) or name; none = the exercise open on screen, else their newest set. amount = the set number on the Log sets screen if they said one ("set 3"), never its weight or reps; day. On a cardio machine it deletes a session instead: the newest that day, or time = the clock they said ("the 7 am session"). One per request.',
   plan_meal:
     'Add a saved meal, recipe or menu item to the meal plan (never free text). target_id (saved-/recipe-/lib-) or name; meal; day. option remove = take a planned meal off the plan (the app asks first): target_id (plan-…), or name and/or meal with day. Read what is planned from CONTEXT yourself.',
   plan_week:
@@ -399,16 +411,16 @@ export const ACTION_DOCS: Record<ActionType, string> = {
   edit_shopping:
     'Change the shopping list (read it out from CONTEXT yourself). option tick or untick (at once) or remove (the app asks first): target_id (shop-…) for one item, or text = the items as they said them, comma separated. option clear_ticked (the app asks first): take off every ticked item. option from_plan: add the ingredients of the meals planned for the next 7 days.',
   set_reminder:
-    'Turn a reminder on or off, move it, or change its days. target_id (reminder-…) or name (water, breakfast, lunch, dinner, evening, weigh-in, weekly review); time; on; days = the weekdays exactly as they said them ("weekdays", "Monday and Thursday", "every day"). The two alerts: name "fast finished" or "GLP-1 dose", with on only (never a time, days or a dose). A new custom reminder: name "custom", text = its label, time, days. option delete removes a custom reminder (the app asks first).',
+    'Turn a reminder on or off, move it, or change its days. target_id (reminder-…) or name (water, breakfast, lunch, dinner, evening, weigh-in, weekly review); time; on; days = the weekdays exactly as they said them ("weekdays", "Monday and Thursday", "every day"). The two alerts: name "fast finished" or "GLP-1 dose", with on only (never a time, days or a dose). A new custom reminder: name "custom", text = its label, time, days. option delete removes a custom reminder (the app asks first). option test sends a test notification.',
   set_units: 'Switch weight units. option = kg or lb.',
-  set_appearance: 'Switch appearance. option = dark, light or system.',
+  set_appearance: 'Switch appearance: option = dark, light or system. Or move the AI bubble: option bubble_tl, bubble_tr, bubble_bl or bubble_br (top/bottom, left/right).',
   set_rest_length: 'Set the default rest between sets. amount + unit (s or min).',
   set_nutrient_panel: 'Show or hide the full vitamin and mineral panel on Today (the Hardcore setting). on.',
   health_sync:
     'Sync Health Connect now (Android only, once it is connected in Settings): steps, sleep, weight and the rest come in, meals and workouts go out. Never connects it or asks for permissions.',
   set_glass_size: 'Set how much one glass or cup of water is (what "a glass" adds). amount + unit (ml, fl_oz or oz) as said.',
   ask_coach:
-    'A question that needs their history or advice (trends, plateaus, recovery, ranks, why/should/how). text = the question. Answer simple facts in CONTEXT yourself instead.',
+    "A question that needs their history or advice (trends, plateaus, recovery, ranks, why/should/how). text = the question. Answer simple facts in CONTEXT yourself instead. option clear empties the coach chat (the app asks first); text is then ''.",
   undo: 'Undo the last thing the assistant did.',
   hands_free: 'Turn hands-free listening on or off. on.',
   stop: 'They are done ("that\'s all", "thanks", "stop listening"). Close.',
@@ -462,6 +474,12 @@ export const SCREEN_IDS = [
   'planner_shopping',
   'reminders',
   'export',
+  'export_nutrition_pdf',
+  'export_doctor_pdf',
+  'export_diary',
+  'export_daily',
+  'export_health',
+  'export_workouts',
   'coach',
   'coach_suggest',
   'coach_menu',
@@ -471,7 +489,12 @@ export const SCREEN_IDS = [
   'tracker',
   'photos',
   'report',
+  'report_30',
+  'report_90',
   'nutrients',
+  'nutrients_vitamins',
+  'nutrients_minerals',
+  'nutrients_electrolytes',
   'glucose',
   'glp1',
   'supplements',
@@ -516,7 +539,13 @@ export const SCREENS: Record<ScreenId, ScreenSpec> = {
   planner: { href: '/planner', label: 'Meal plan', say: 'meal plan, planner' },
   planner_shopping: { href: '/planner?tab=shop', label: 'Shopping list', say: 'shopping list, groceries' },
   reminders: { href: '/reminders', label: 'Reminders', say: 'reminders, notifications, alerts' },
-  export: { href: '/export', label: 'Export', say: 'export, PDF, CSV, report for my doctor' },
+  export: { href: '/export', label: 'Export', say: 'the export screen' },
+  export_nutrition_pdf: { href: '/export?kind=nutrition-pdf', label: 'Nutrition report PDF', say: 'export a nutrition report PDF' },
+  export_doctor_pdf: { href: '/export?kind=doctor-pdf', label: 'Health summary PDF', say: 'a PDF for my doctor, health summary' },
+  export_diary: { href: '/export?kind=diary', label: 'Food diary CSV', say: 'export my food diary, every food logged (CSV)' },
+  export_daily: { href: '/export?kind=daily', label: 'Daily nutrition CSV', say: 'export daily totals (CSV)' },
+  export_health: { href: '/export?kind=health', label: 'Health readings CSV', say: 'export weigh-ins, trackers, blood sugar, doses (CSV)' },
+  export_workouts: { href: '/export?kind=workouts', label: 'Workouts CSV', say: 'export my workouts (CSV)' },
   coach: { href: '/coach', label: 'Coach chat', say: 'coach chat, type to the coach' },
   coach_suggest: { href: '/coach?tab=suggest', label: 'Meal suggestions', say: 'meal suggestions to pick from' },
   coach_menu: { href: '/coach?tab=menu', label: 'Menu scan', say: 'scan a restaurant menu' },
@@ -525,8 +554,13 @@ export const SCREENS: Record<ScreenId, ScreenSpec> = {
   trackers: { href: '/trackers', label: 'Trackers', say: 'trackers, vitals, measurements' },
   tracker: { href: '/tracker?id={id}', label: 'Tracker', say: 'one tracker: my steps, sleep log, blood pressure history, waist' },
   photos: { href: '/photos', label: 'Progress photos', say: 'progress photos, compare photos' },
-  report: { href: '/report', label: 'Report', say: 'report, averages, last 30 days' },
-  nutrients: { href: '/nutrients', label: 'Nutrients', say: 'vitamins, minerals, micronutrients, what am I low on' },
+  report: { href: '/report', label: 'Report', say: 'report, averages, last 7 days' },
+  report_30: { href: '/report?range=30', label: 'Report, 30 days', say: 'report for the last 30 days, last month' },
+  report_90: { href: '/report?range=90', label: 'Report, 90 days', say: 'report for the last 3 months' },
+  nutrients: { href: '/nutrients', label: 'Nutrients', say: 'micronutrients, what am I low on' },
+  nutrients_vitamins: { href: '/nutrients?group=vitamins', label: 'Vitamins', say: 'my vitamins' },
+  nutrients_minerals: { href: '/nutrients?group=minerals', label: 'Minerals', say: 'my minerals' },
+  nutrients_electrolytes: { href: '/nutrients?group=electrolytes', label: 'Electrolytes', say: 'electrolytes, sodium and potassium' },
   glucose: { href: '/glucose', label: 'Blood sugar', say: 'blood sugar, glucose, time in range, A1C' },
   glp1: { href: '/glp1', label: 'GLP-1', say: 'GLP-1, injections, dose log, side effects' },
   supplements: { href: '/supplements', label: 'Supplements', say: 'supplements, vitamins I take, creatine' },
@@ -554,6 +588,21 @@ export function screenHref(id: ScreenId, param?: string | number): AppHref | nul
     return spec.href.replace('{id}', encodeURIComponent(String(param))) as AppHref;
   }
   return spec.href as AppHref;
+}
+
+/** The ranges the export screen offers, in days (export.tsx RANGES). */
+export const EXPORT_DAYS = [7, 30, 90, 365] as const;
+
+/**
+ * An export screen with a range: '/export?kind=diary&days=30'. Built only from SCREENS hrefs and EXPORT_DAYS, never
+ * from model text. Null for a screen that is not an export_* screen; days outside EXPORT_DAYS are left off.
+ */
+export function exportHref(id: ScreenId, days: number | null | undefined): AppHref | null {
+  if (!id.startsWith('export_')) return null;
+  const base = screenHref(id);
+  if (!base) return null;
+  const d = (EXPORT_DAYS as readonly number[]).includes(days ?? -1) ? days : null;
+  return (d ? `${base}&days=${d}` : base) as AppHref;
 }
 
 /** Fixed routes the actions use. Navigate with `router.push(href as never)` (as notificationLinks.ts does). */
@@ -697,6 +746,8 @@ export interface PendingSummary {
 
 export interface PlanInput {
   utterance: string;
+  /** The speech recogniser's other guesses at the same words, best first (assistantLogic.ts otherReadings filters them). */
+  alsoHeard?: string[];
   /** Most recent last; the planner keeps the last 6. */
   history: TurnRecord[];
   /** The route the person is on, e.g. '/log-exercise'. */

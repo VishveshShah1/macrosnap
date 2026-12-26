@@ -1,3 +1,4 @@
+import { matchIndianEstimate } from './indianFood';
 import type { AnalysisResult, FoodItem } from './types';
 
 /**
@@ -20,6 +21,11 @@ Liquids and volumes:
 - Densities (g per ml, from USDA cup weights): water, black coffee, tea 1.00; skim and 1% milk 1.035; 2% and whole milk 1.03; soy and oat milk 1.03; almond milk 1.01; cream 1.00, half-and-half 1.02; yogurt and kefir 1.04; protein shakes and smoothies 1.05; orange and apple juice 1.04-1.05; cola and other sweetened soft drinks 1.04; diet soda 1.00; beer 1.01; wine 0.99; spirits 0.95; vegetable and olive oil 0.92; melted butter 0.91; honey 1.42; maple syrup 1.32.
 - 1 cup = 237 ml, 1 fl oz = 29.6 ml, 1 tbsp = 15 ml, 1 tsp = 5 ml. Example: 500 ml of 2% milk is about 515 g.
 - Calories and macros must be for that mass (e.g. 2% milk ≈ 0.50 kcal per g, so 515 g ≈ 258 kcal).
+
+Indian home and restaurant dishes:
+- Give each dish its plain local name (Rotli, Bhinda nu shaak, Dal makhani, Palak paneer, Masala dosa). Keep toppings like extra ghee separate. Cooking fat is already in the recipe.
+- For these dishes set indian_portion to a count and unit like "2 pieces", "1 katori", "1 vati", "1 plate", "1 chamchi" or "2" for two rotlis. Use "grams" for weighed or uncertain portions. For other foods use "".
+- oil_level is light for explicitly light or visibly dry preparation, normal for a sheen, heavy for pooling oil or a thick tadka layer. Use default when unclear. Respect explicit corrections.
 
 Database lookup, for every item:
 - Do NOT estimate vitamins or minerals. The app looks each item up in the USDA FoodData Central database instead, using usda_query.
@@ -78,6 +84,8 @@ export const NUTRITION_SCHEMA = {
             type: 'boolean',
             description: 'True when the carbohydrate is largely refined rather than whole.',
           },
+          indian_portion: { type: 'string' },
+          oil_level: { type: 'string', enum: ['default', 'light', 'normal', 'heavy'] },
           usda_query: {
             type: 'string',
             description: 'Closest USDA FoodData Central (SR Legacy) description of this item as eaten, e.g. "Rice, white, long-grain, regular, enriched, cooked".',
@@ -95,6 +103,8 @@ export const NUTRITION_SCHEMA = {
           'potassium_mg',
           'processing',
           'refined_carbs',
+          'indian_portion',
+          'oil_level',
           'usda_query',
         ],
         additionalProperties: false,
@@ -125,7 +135,7 @@ export function userPrompt(hint?: string): string {
 }
 
 /** Coerces whatever a provider returned into the shape the rest of the app expects. */
-export function normaliseResult(raw: unknown): AnalysisResult {
+export function normaliseResult(raw: unknown, previous: FoodItem[] = []): AnalysisResult {
   const input = (raw ?? {}) as {
     dish_name?: string;
     confidence?: number;
@@ -135,7 +145,7 @@ export function normaliseResult(raw: unknown): AnalysisResult {
   return {
     dish_name: input.dish_name || 'Scanned meal',
     confidence: typeof input.confidence === 'number' ? input.confidence : 0,
-    items: Array.isArray(input.items) ? input.items : [],
+    items: Array.isArray(input.items) ? input.items.map(item => matchIndianEstimate(item, previous)) : [],
     notes: input.notes,
   };
 }

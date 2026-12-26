@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Banner, Card, H2, Muted, Row, Screen } from '@/components/kit';
@@ -9,7 +9,7 @@ import { NutrientBar } from '@/components/nutrient-bars';
 import { LIFE_STAGE_LABEL, lifeStage } from '@/lib/dri';
 import { GROUP_LABEL, MICRO_DEFS, formatAmount, type MicroGroup, type NutrientKey } from '@/lib/micros';
 import type { FoodItem } from '@/lib/types';
-import { buildReport, contributors, targetContext, type GroupScore } from '@/lib/microReport';
+import { GROUPS, buildReport, contributors, targetContext, type GroupScore } from '@/lib/microReport';
 import { prettyDay } from '@/lib/day';
 import { useApp } from '@/lib/store';
 import { RADIUS, SPACE, useTheme } from '@/lib/theme';
@@ -72,8 +72,18 @@ export default function NutrientReportScreen() {
   const t = useTheme();
   const router = useRouter();
   const { profile, log, day } = useApp();
+  // Only setParams is used: it updates this screen's own params.
+  const navigation = useNavigation<{ setParams: (params: { group?: string }) => void }>();
   const params = useLocalSearchParams<{ group?: string }>();
   const [openGroup, setOpenGroup] = useState<string | null>(params.group ?? null);
+  // A group sent over (a score tapped on Today, voice "what minerals am I low on") opens on every arrival, not only as
+  // the first state, then is taken off this route so the same link still applies after a score was closed by hand.
+  // The screen's own navigation, never router.setParams: on a cold start straight to this route the router throws.
+  useEffect(() => {
+    if (!params.group) return;
+    if (GROUPS.some((g) => g.id === params.group)) setOpenGroup(params.group);
+    navigation.setParams({ group: undefined });
+  }, [params.group, navigation]);
 
   const items = useMemo(() => (log?.entries ?? []).flatMap((e) => e.items), [log]);
   const report = useMemo(() => (profile ? buildReport(items, targetContext(profile)) : null), [items, profile]);

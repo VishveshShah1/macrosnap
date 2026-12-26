@@ -6,6 +6,7 @@ exports.voiceBusy = voiceBusy;
 exports.onVoiceIdle = onVoiceIdle;
 exports.ensureMicPermission = ensureMicPermission;
 exports.startVoice = startVoice;
+const recognition_1 = require("./recognition");
 const speech_1 = require("./speech");
 function ctor() {
     if (typeof window === 'undefined')
@@ -108,7 +109,11 @@ async function startVoice(cb, opts = {}) {
     // One phrase for commands (the browser stops after it), open-ended for dictation.
     rec.continuous = !opts.single;
     rec.interimResults = true;
-    rec.lang = (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
+    try {
+        rec.maxAlternatives = 5;
+    }
+    catch { /* Some engines always return one. */ }
+    rec.lang = (0, recognition_1.language)() || (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
     let committed = '';
     let interim = '';
     let active = true;
@@ -174,8 +179,15 @@ async function startVoice(cb, opts = {}) {
         let pending = '';
         for (let i = 0; i < e.results.length; i++) {
             const r = e.results[i];
-            if (r.isFinal)
-                finals = join(finals, r[0].transcript);
+            if (!r?.[0])
+                continue;
+            if (r.isFinal) {
+                const alternatives = owner === 'assistant' || opts.vocabulary
+                    ? Array.from(r).slice(1, 5).map(choice => choice.transcript) : [];
+                const sample = (0, recognition_1.recognitionSample)(r[0].transcript, alternatives);
+                cb.onSample?.(sample);
+                finals = join(finals, sample.chosen);
+            }
             else
                 pending = join(pending, r[0].transcript);
         }

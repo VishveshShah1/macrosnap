@@ -163,7 +163,7 @@ const BACKED_UP_PREFS = [
   'macrosnap.cycling', 'macrosnap.exerciseAddBack', 'macrosnap.fastingProtocol', 'macrosnap.autolog',
   'macrosnap.waterGoalMl', 'macrosnap.waterCupMl', 'macrosnap.adaptiveCheckin',
   'macrosnap.glp1', 'macrosnap.glucose', 'macrosnap.reminders', 'macrosnap.appearance', 'macrosnap.personal',
-  'macrosnap.weeklyReviews',
+  'macrosnap.weeklyReviews', 'macrosnap.householdOil', 'macrosnap.speechLanguage',
 ];
 
 export const APPEARANCE_KEY = 'macrosnap.appearance';

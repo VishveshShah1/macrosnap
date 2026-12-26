@@ -69,6 +69,7 @@ export function attachFood(item: FoodItem, food: DbFood, opts: { replacePotassiu
     microSource: { kind: 'usda', fdcId: food.fdcId, name: food.name },
     usda_parts: [[food.fdcId, 1]],
   };
+  delete next.indian;
   // A photo estimate of potassium is a guess; the database figure is measured.
   if (opts.replacePotassium && food.per100.potassium_mg !== undefined) {
     next.potassium_mg = Math.round((food.per100.potassium_mg * grams) / 100);
@@ -109,7 +110,7 @@ export async function matchDescribedItems(items: FoodItem[]): Promise<FoodItem[]
   try {
     const index = await loadNutrientDb();
     return items.map((item) => {
-      if (!item.usda_query) return item;
+      if (item.indian || !item.usda_query) return item;
       const top = searchIndex(index, item.usda_query, 1)[0];
       if (!top || top.score < AUTO_MATCH_SCORE) return item;
       return withDatabaseMacros(attachFood(item, top.food, { replacePotassium: true }), top.food);
@@ -121,7 +122,7 @@ export async function matchDescribedItems(items: FoodItem[]): Promise<FoodItem[]
 
 /** Removes a database match, leaving the item with no micronutrient data. */
 export function detachFood(item: FoodItem): FoodItem {
-  const { micros: _m, microSource: _s, usda_parts: _p, macrosFromUsda: _u, ...rest } = item;
+  const { indian: _dish, micros: _m, microSource: _s, usda_parts: _p, macrosFromUsda: _u, ...rest } = item;
   return rest;
 }
 

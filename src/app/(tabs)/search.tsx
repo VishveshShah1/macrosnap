@@ -27,6 +27,7 @@ import { setLogDay, setPendingScan } from '@/lib/pending';
 import { getAutolog, setAutologRules, timestampForDay, type AutologRule } from '@/lib/logging';
 import { DescribePanel, LabelPanel, RecentPanel, RecipeImport } from '@/components/add-panels';
 import { useDataVersion } from '@/lib/dataVersion';
+import { findLibraryItems, libraryItemToFood } from '@/lib/foodLibrary';
 import { MenusPanel } from '@/components/menus-panel';
 import { dayKey, guessCategory, prettyDay } from '@/lib/day';
 import { useApp } from '@/lib/store';
@@ -152,8 +153,8 @@ export default function AddScreen() {
         ))}
       </ScrollView>
 
-      {mode === 'menus' ? <MenusPanel category={category} /> : null}
-      {mode === 'search' ? <SearchPanel category={category} /> : null}
+      {mode === 'menus' ? <MenusPanel category={category} day={day} /> : null}
+      {mode === 'search' ? <SearchPanel category={category} day={day} /> : null}
       {mode === 'describe' ? <DescribePanel category={category} day={day} /> : null}
       {mode === 'barcode' ? <BarcodePanel category={category} /> : null}
       {mode === 'label' ? <LabelPanel category={category} day={day} /> : null}
@@ -166,10 +167,11 @@ export default function AddScreen() {
 
 /* ---------------------------------------------------------------- search */
 
-function SearchPanel({ category }: { category: MealCategory }) {
+function SearchPanel({ category, day }: { category: MealCategory; day: string }) {
   const t = useTheme();
   const router = useRouter();
   const [query, setQuery] = useState('');
+  const recipes = query.trim().length >= 2 ? findLibraryItems(query, true, 8) : [];
   const [results, setResults] = useState<UsdaResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -222,7 +224,7 @@ function SearchPanel({ category }: { category: MealCategory }) {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search USDA — e.g. greek yogurt"
+          placeholder="Search recipes and USDA foods"
           placeholderTextColor={t.textFaint}
           style={{ flex: 1, color: t.text, fontSize: 15, marginLeft: SPACE.sm, height: 46 }}
           autoCorrect={false}
@@ -230,8 +232,22 @@ function SearchPanel({ category }: { category: MealCategory }) {
         {loading ? <ActivityIndicator size="small" color={t.textFaint} /> : null}
       </View>
 
+      {recipes.map(({ item, source }) => {
+        const food = libraryItemToFood(item, 1);
+        return (
+          <Card key={item.recipe!.id} style={{ marginBottom: SPACE.sm, padding: SPACE.md }}
+            onPress={() => {
+              setPendingScan({ title: item.name, items: [food], category, day, source: 'manual', warnings: [],
+                photoUri: null, confidence: null, notes: 'Home recipe estimate. Check portion size and cooking fat.' });
+              router.push('/review');
+            }}>
+            <Text style={{ color: t.text, fontWeight: '700' }}>{item.name}</Text>
+            <Muted>{source.name} · {food.calories} kcal per {item.unit} · {food.estimated_grams} g</Muted>
+          </Card>
+        );
+      })}
       {error ? <Banner tone="danger">{error}</Banner> : null}
-      {results.length === 0 && query.trim().length >= MIN_QUERY_LENGTH && !loading && !error ? (
+      {!recipes.length && results.length === 0 && query.trim().length >= MIN_QUERY_LENGTH && !loading && !error ? (
         <Muted>No matches. Try a simpler term.</Muted>
       ) : null}
 

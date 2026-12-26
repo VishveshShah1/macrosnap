@@ -41,7 +41,8 @@ export interface ExerciseScreenHandle {
 
 let current: ExerciseScreenHandle | null = null;
 
-/** Called by the Log sets screen on mount and when its exercise changes. Returns an unregister function. */
+/** Called by the Log sets screen when it comes into focus (and again when its exercise changes); the returned function
+ *  unregisters it on blur. */
 export function registerExerciseScreen(handle: ExerciseScreenHandle): () => void {
   current = handle;
   return () => {
@@ -51,4 +52,31 @@ export function registerExerciseScreen(handle: ExerciseScreenHandle): () => void
 
 export function getExerciseScreen(): ExerciseScreenHandle | null {
   return current;
+}
+
+/**
+ * Batch 3: while the Log sets screen shows a cardio machine (its CardioPanel), it registers here, so a session said with
+ * no machine name ("30 minutes, 5 k") goes to that machine, and "delete that session" finds it. Separate from the
+ * strength handle above: one panel shows per screen, so at most one of the two is set at a time.
+ */
+export interface CardioScreenHandle {
+  exerciseId: number;
+  name: string;
+  /** The day the screen logs to (YYYY-MM-DD). */
+  day: string;
+}
+
+let currentCardio: CardioScreenHandle | null = null;
+
+/** Called by CardioPanel when its screen comes into focus (and again when its exercise changes; the day is read live);
+ *  the returned function unregisters it on blur. */
+export function registerCardioScreen(handle: CardioScreenHandle): () => void {
+  currentCardio = handle;
+  return () => {
+    if (currentCardio === handle) currentCardio = null;
+  };
+}
+
+export function getCardioScreen(): CardioScreenHandle | null {
+  return currentCardio;
 }

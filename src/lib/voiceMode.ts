@@ -211,6 +211,10 @@ function actionEnv(signal?: AbortSignal, created?: Set<string>, heard?: string):
 const PAUSE_SEGMENTS = new Set(['scan', 'capture', 'onboarding', 'keys', 'review']);
 const TAB_PATHS = new Set(['/', '/scan', '/search', '/workouts', '/trends']);
 
+// Where a set or an exercise is the likely thing to say: the recogniser is told to expect those words there.
+const GYM_SEGMENTS = new Set(['workouts', 'session', 'log-exercise', 'routines', 'routine-builder', 'prs', 'ranks']);
+const inGym = () => GYM_SEGMENTS.has(currentPath.split('/')[1] ?? '');
+
 export function isVoicePauseRoute(pathname: string): boolean {
   return PAUSE_SEGMENTS.has(pathname.split('/')[1] ?? '');
 }
@@ -245,6 +249,8 @@ interface ListenSession {
   error: { message: string; kind?: VoiceErrorKind } | null;
   /** The orb was tapped to finish before the handle arrived. */
   stopAsked: boolean;
+  /** The recogniser's other guesses at what was said, for the planner. */
+  alsoHeard: string[];
 }
 
 /** Why the mic is paused: a screen mic has it, a blocked route, a limit (waits for a tap), or the app went away. */
@@ -294,6 +300,8 @@ interface TurnMode {
   /** When the listening session began (typed and tapped turns: when they were sent). */
   listenStartedAt: number;
   turnId: number;
+  /** Spoken turns: the recogniser's other guesses at the same words. */
+  alsoHeard?: string[];
 }
 
 const SPEECH_GAP_MS = 700; // the speaker's tail and the TTS engine releasing audio focus before the mic opens
@@ -710,7 +718,7 @@ function startListening(opts: { tapped: boolean }): void {
     return;
   }
   const id = nextTurnId();
-  const s: ListenSession = { id, startedAt: Date.now(), tapped: opts.tapped, ended: false, error: null, stopAsked: false };
+  const s: ListenSession = { id, startedAt: Date.now(), tapped: opts.tapped, ended: false, error: null, stopAsked: false, alsoHeard: [] };
   session = s;
   pauseReason = null;
   patch({ phase: 'listening', liveText: '', liveStable: 0, typing: false, notice: null });
@@ -728,11 +736,14 @@ function startListening(opts: { tapped: boolean }): void {
         onError: (message, kind) => {
           if (session === s && !s.ended) s.error = { message, kind };
         },
+        onSample: (sample) => {
+          if (session === s && !s.ended) s.alsoHeard = sample.alternatives;
+        },
         onEnd: (spoken, reason) => {
           if (session === s && !s.ended) endListen(s, spoken, reason ?? null);
         },
       },
-      { single: true, owner: 'assistant' },
+      { single: true, owner: 'assistant', ...(inGym() ? { vocabulary: 'gym' as const } : {}) },
     );
   } catch (e) {
     s.error = { message: e instanceof Error ? e.message : String(e) };
@@ -784,7 +795,7 @@ function endListen(s: ListenSession, spoken: string, reason: VoiceEndReason | 'b
     errorStreak = 0;
     silenceStreak = 0;
     lastActivityAt = Date.now();
-    void handleUtterance(text, { typed: false, listenStartedAt: s.startedAt, turnId: s.id });
+    void handleUtterance(text, { typed: false, listenStartedAt: s.startedAt, turnId: s.id, alsoHeard: s.alsoHeard });
     return;
   }
   const kind = s.error?.kind;
@@ -1427,12 +1438,12 @@ async function handleUtterance(text: string, mode: TurnMode): Promise<void> {
     if (stale()) return;
   } else if (intent === 'undo') {
     // A delete/remove verb ("delete that", "remove the last one") with nothing waiting goes to the planner as a request
-    // to delete a record when the app has nothing of its own to reverse, OR when its newest change is itself a delete or
-    // discard: reversing that would put back the record the person just asked to delete. Every delete asks first, so
+    // to delete a record when the app has nothing of its own to reverse, OR when its newest change is itself a delete,
+    // discard or clear (the coach chat): reversing that would put back what the person just asked to delete. Every delete asks first, so
     // this can't remove anything unasked. Otherwise, and whenever something waits, the words stay a local undo;
     // "undo", "scratch that", "take it back" always do.
     const newest = newestUndoable();
-    if (!state.pending && /\b(delete|remove)\b/.test(localPhrase(text)) && (!newest || /^(Deleted|Discarded|Removed) /.test(newest.title))) {
+    if (!state.pending && /\b(delete|remove)\b/.test(localPhrase(text)) && (!newest || /^(Deleted|Discarded|Removed|Cleared) /.test(newest.title))) {
       await plannerTurn(text, mode);
       return;
     }
@@ -1599,6 +1610,7 @@ async function plannerTurn(text: string, mode: TurnMode): Promise<void> {
     plan = await planTurn(
       {
         utterance: text,
+        ...(mode.alsoHeard?.length ? { alsoHeard: mode.alsoHeard } : {}),
         history: historyBefore(),
         pathname: b.pathname,
         pending: pending ? actions.summarisePending(pending) : null,

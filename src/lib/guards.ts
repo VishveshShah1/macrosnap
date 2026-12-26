@@ -49,6 +49,12 @@ function guardItem(item: FoodItem, index: number): { item: FoodItem; warnings: W
   // Database hints must survive the clean-up, or scans arrive with no way to
   // look up their vitamins and minerals.
   if (typeof item.usda_query === 'string' && item.usda_query.trim()) cleaned.usda_query = item.usda_query.trim();
+  if (item.indian) {
+    cleaned.indian = item.indian;
+    if (item.sugar_g === undefined) delete cleaned.sugar_g;
+    if (item.sodium_mg === undefined) delete cleaned.sodium_mg;
+    if (item.potassium_mg === undefined) delete cleaned.potassium_mg;
+  }
   if (item.micros) cleaned.micros = item.micros;
   if (item.microSource) cleaned.microSource = item.microSource;
   if (item.usda_parts) cleaned.usda_parts = item.usda_parts;
@@ -129,8 +135,8 @@ export function guardAnalysis(result: AnalysisResult): { result: AnalysisResult;
     });
   }
 
-  const confidence = Math.min(1, Math.max(0, result.confidence ?? 0));
-  if (confidence < 0.5 && items.length > 0) {
+  const confidence = result.confidence === null ? null : Math.min(1, Math.max(0, result.confidence ?? 0));
+  if (confidence !== null && confidence < 0.5 && items.length > 0) {
     warnings.push({
       itemIndex: null,
       level: 'warn',

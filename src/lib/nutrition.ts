@@ -256,6 +256,7 @@ export function scaleItem(item: FoodItem, factor: number): FoodItem {
     carbs_g: r1(item.carbs_g),
     fat_g: r1(item.fat_g),
   };
+  if (item.indian) out.indian = { ...item.indian, amount: item.indian.amount * factor };
   if (item.sugar_g !== undefined) out.sugar_g = r1(item.sugar_g);
   if (item.sodium_mg !== undefined) out.sodium_mg = Math.round(item.sodium_mg * factor);
   if (item.potassium_mg !== undefined) out.potassium_mg = Math.round(item.potassium_mg * factor);

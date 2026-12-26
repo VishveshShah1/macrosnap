@@ -1,3 +1,5 @@
+import { loadSpeechLanguage } from './speechLanguage';
+import { loadHouseholdOil } from './oilPreference';
 import { updateWidget } from '@/widget/update';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { DayLog, UserProfile } from './types';
@@ -60,6 +62,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [hardcore, setHardcoreState] = useState(false);
 
   useEffect(() => {
+    void loadHouseholdOil();
+    void loadSpeechLanguage();
     getWeightUnit().then(setUnitState);
     getHeightUnit().then(setHeightUnitState);
     getHardcore().then(setHardcoreState);

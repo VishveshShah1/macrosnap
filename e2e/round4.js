@@ -281,7 +281,7 @@ const SUPP = {
       // Search every menu for the item, as you would; the chain shows under each result.
       await p.goto(BASE + '/search?mode=menus', { waitUntil: 'domcontentloaded' });
       await t.has('Everyday basics', 20000);
-      const search = await p.waitForSelector('input[placeholder="Search every menu — e.g. junior chicken"]');
+      const search = await p.waitForSelector('input[placeholder="Search menus and recipes, e.g. bhindi"]');
       await search.type(item);
       await t.has(chain, 8000);
       await t.clickText(item);

@@ -5,6 +5,8 @@ import * as Linking from 'expo-linking';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Banner, Button, Card, Field, H2, Muted, Row, Screen } from '@/components/kit';
+import { VoiceTestCard } from '@/components/voice-test-card';
+import { HouseholdOilCard } from '@/components/oil-choice';
 import { HealthConnectCard } from '@/components/health-connect-card';
 import { RADIUS, SPACE, setAppearance, useAppearance, useTheme, type Appearance } from '@/lib/theme';
 import { kv } from '@/lib/kv';
@@ -46,6 +48,7 @@ export default function SettingsScreen() {
   const [storedGemini, setStoredGemini] = useState('');
   const [storedUsda, setStoredUsda] = useState('');
   const [modelId, setModelId] = useState<string>('claude-sonnet-5');
+  const [preferenceVersion, setPreferenceVersion] = useState(0);
   const [savedNote, setSavedNote] = useState('');
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
   const [backupNote, setBackupNote] = useState('');
@@ -178,6 +181,7 @@ export default function SettingsScreen() {
         setBusy('import');
         try {
           const r = await applyBackup(chosen);
+          setPreferenceVersion(v => v + 1);
           setBackupNote(
             `Restored ${r.meals} meals, ${r.workoutSets} sets, ${r.cardio} cardio, ${r.recipes} recipes, ${r.routines} routines.` +
               (r.skippedExercises > 0
@@ -209,6 +213,8 @@ export default function SettingsScreen() {
   return (
     <Screen edges={[]}>
       <AppearanceCard />
+      <HouseholdOilCard key={'oil-' + preferenceVersion} />
+      <VoiceTestCard key={'speech-' + preferenceVersion} />
 
       <Card style={{ marginBottom: SPACE.md }}>
         <H2>Units</H2>

@@ -372,6 +372,27 @@ each reply and keeps the screen on); the web build listens per tap.
   Batch 2b (61 types): `set_fast_protocol` (only through fasting.ts `setUsualFastProtocol`, which refuses over 16 h
   under 18 or with no age), `set_nutrient_panel` (the store's `setHardcoreMode` via `ActionEnv`), `health_sync` (once
   connected; never `connect()`), and `REST_OVER_LINE` said by the controller when a rest runs out between turns.
+- **Batch 3 (2026-12-05, `docs/voice/BATCH3.md`):** 62 action types. New: `plates` (an answer only: workout.ts's
+  `platesPerSide` and `BAR`; the unit is the one in their words for the total and the bar, both said = asked for one
+  unit). New options: edit_meal `servings` / `remove_item` (asks first) / `move_item`, copy_meals of ONE earlier entry
+  (`meal-` id or its title; a meal word as the name is the slot; a dropped id never becomes a whole-day copy),
+  log_saved by weight, open_screen exports with a range (`exportHref`, `EXPORT_DAYS` 7/30/90/365; no range said = the
+  screen's own) and report_30/90, nutrients_vitamins/minerals/electrolytes, set_reminder `test` (never asks for the
+  permission), ask_coach `clear` (asks first; Undo while still empty), set_appearance `bubble_tl/tr/bl/br`,
+  edit_routine `program` (`lb-` ids; Undo deletes exactly the routines added). On a cardio machine's Log sets screen
+  (CardioPanel registers a handle on focus, `voiceRegistry.ts`), log_cardio/log_set with no name go to that machine,
+  and delete_set deletes a session (asks first; a clock said picks one; exact Undo). report, nutrients and export take
+  their setting from the link on every arrival and clear it with their own `navigation.setParams`; the export screen
+  makes the file at once (Android then opens the share sheet, which pauses hands-free). The coach chat and the bubble
+  re-read after a voice change.
+- **Misheard gym commands (2026-12-26, `docs/voice/VOICE-TEST.md`):** `gymHearing.ts` `resolveExercise()` matches an
+  exercise name by its words, then its sound, then what is in play (open, planned, done today, today's routine, done in the
+  last 60 days: `exercisesInPlay`; the last three only with a `telling` likeness, or "sissy squat" is logged as Smith Machine
+  Squat). Logging and opening use it; `delete_set` and a routine's remove_exercise match by words only. The planner
+  gets the same picture in CONTEXT plus the recogniser's other guesses (`otherReadings`: same numbers, no added or lost
+  yes/no/undo/delete). Numbers and answers are never worked out from a near match
+  (one exception, `repCountsHeard`: "egg wraps" = 8 reps). Real mishearings go in
+  `e2e/unit/gymHearing.test.js`.
 - **Never by voice:** targets, goals, keys, the AI model, GLP-1 settings, backups/restore, reset, onboarding
   (`e2e/unit/assistantSafety.test.js` bans those calls statically; `setDefaultProtocol` and `setHardcore` are on its list
   too: voice reaches them only through the guarded `setUsualFastProtocol` and the store's `setHardcoreMode`). App-spoken text never contains yes/no/stop/undo
@@ -381,9 +402,9 @@ each reply and keeps the screen on); the web build listens per tap.
   (`if (dataVersion < 0) return;`) as well as listing it.
 - Tests: `node e2e/unit.js` (assistantLogic, assistantPlan, assistantActionsText, assistantSafety), `node
   e2e/voicechecks.js` (controller harness `e2e/voicemode/`, builders' checks `e2e/voicecheck/`, review checks
-  `e2e/review/`, batch 1's in `batch1-*.test.js`, batch 2's gym ones in `batch2-gym.test.js`; batch 2's pure rules in
-  `e2e/unit/batch2.test.js`), and the browser suite `node e2e/voice.js` (fake mic, speech and AI;
-  data checked in a backup export).
+  `e2e/review/`, batch 1's in `batch1-*.test.js`, batch 2's gym ones in `batch2-gym.test.js`, batch 3's in
+  `batch3-gym.test.js`; batch 2's and batch 3's pure rules in `e2e/unit/batch2.test.js` and `batch3.test.js`), and the
+  browser suite `node e2e/voice.js` (fake mic, speech and AI; data checked in a backup export).
 
 ## End-to-end tests
 

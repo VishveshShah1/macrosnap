@@ -3,7 +3,7 @@ const path = require('path'); const fs = require('fs');
 const APP = process.argv[2] || require('path').resolve(__dirname, '../..');
 const ts = require(path.join(APP, 'node_modules', 'typescript'));
 const OUT = path.join(__dirname, 'build45'); fs.mkdirSync(OUT, { recursive: true });
-for (const [s, d] of [['voice.web.ts', 'voice.js'], ['speech.web.ts', 'speech.js']]) {
+for (const [s, d] of [['recognition.ts', 'recognition.js'], ['exercises.ts', 'exercises.js'], ['voice.web.ts', 'voice.js'], ['speech.web.ts', 'speech.js']]) {
   fs.writeFileSync(path.join(OUT, d), ts.transpileModule(fs.readFileSync(path.join(APP, 'src/lib', s), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText);
 }
 globalThis.window = globalThis; globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'visible' });

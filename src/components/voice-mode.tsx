@@ -625,7 +625,7 @@ function FoodCard({ card, busy }: { card: PendingFood; busy: boolean }) {
         <View key={`${i}-${item.name}`} style={[styles.item, { borderTopColor: t.border }]}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.text, fontSize: 15 }}>{item.name}</Text>
-            <Text style={{ color: t.textDim, fontSize: 13, marginTop: 2 }}>{Math.round(item.estimated_grams)} g</Text>
+            <Text style={{ color: t.textDim, fontSize: 13, marginTop: 2 }}>{Math.round(item.estimated_grams)} g{item.indian?.level ? ' · ' + item.indian.level + ' oil' : ''}</Text>
           </View>
           <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>{Math.round(item.calories)}</Text>
         </View>

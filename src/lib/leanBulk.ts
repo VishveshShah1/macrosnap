@@ -330,13 +330,15 @@ export function leanBulkCheckIn(profile: UserProfile, weights: WeightEntry[]): C
 /**
  * Turns a recommended program into saved routines with set targets. Days that
  * already exist by name are skipped, so adding the same program twice is safe.
+ * Returns the new routines' ids (empty when nothing was added): the voice
+ * assistant's Undo deletes exactly those.
  */
-export async function addProgramToRoutines(program: LeanBulkProgram): Promise<number> {
+export async function addProgramToRoutines(program: LeanBulkProgram): Promise<number[]> {
   const [exercises, existing] = await Promise.all([getExercises(), getRoutines()]);
   const idByName = new Map(exercises.map((e) => [e.name.toLowerCase(), e.id]));
   const existingNames = new Set(existing.map((r) => r.name));
 
-  let added = 0;
+  const added: number[] = [];
   for (const day of program.days) {
     if (existingNames.has(day.name)) continue;
     const ids: number[] = [];
@@ -348,8 +350,7 @@ export async function addProgramToRoutines(program: LeanBulkProgram): Promise<nu
       sets[id] = item.sets;
     }
     if (ids.length > 0) {
-      await saveRoutine(day.name, [day.dayOfWeek], ids, sets, true);
-      added += 1;
+      added.push(await saveRoutine(day.name, [day.dayOfWeek], ids, sets, true));
     }
   }
   return added;

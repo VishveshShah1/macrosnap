@@ -30,7 +30,7 @@ export interface VoiceInput {
  * Voice typing into a text field: what you say is added after what is already
  * there, live, while you talk. `onDone` fires with the final text when you stop.
  */
-export function useVoiceInput(value: string, onChangeText: (text: string) => void, onDone?: (text: string) => void): VoiceInput {
+export function useVoiceInput(value: string, onChangeText: (text: string) => void, onDone?: (text: string) => void, meal = false): VoiceInput {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const handle = useRef<VoiceHandle | null>(null);
@@ -64,10 +64,10 @@ export function useVoiceInput(value: string, onChangeText: (text: string) => voi
         level.setValue(0);
         done.current?.(compose(base.current, spoken));
       },
-    });
+    }, meal ? { vocabulary: 'meal' } : {});
     if (h) handle.current = h;
     else setListening(false);
-  }, [level]);
+  }, [level, meal]);
 
   const stop = useCallback(() => handle.current?.stop(), []);
 

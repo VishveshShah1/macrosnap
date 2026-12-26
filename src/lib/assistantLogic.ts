@@ -4,8 +4,10 @@ import {
   ACTION_TARGET_PREFIXES,
   ACTION_TYPES,
   ACTION_UNITS,
+  EXPORT_DAYS,
   SCREEN_IDS,
   isCardAction,
+  type ActionMeal,
   type ActionType,
   type ActionUnit,
   type LocalIntent,
@@ -16,6 +18,7 @@ import {
 import { addDays, dayKey } from './day';
 import { normalizeForSearch } from './search';
 import { KG_PER_LB, type WeightUnit } from './units';
+import { parseSpokenSet, repCountsHeard } from './voiceSet';
 
 /**
  * Pure helpers for the voice assistant: no native imports, no database, no network, so all of it is unit-tested
@@ -195,6 +198,18 @@ export const PLAN_NOTES = {
   trackerName: 'Say what the tracker is for, like grip strength in kilos.',
   exerciseName: 'Say the exercise name, like hack squat machine.',
   fastProtocol: 'Say the fast you want as your usual, like 16:8 or 14:10.',
+  // Batch 3 (docs/voice/BATCH3.md section 2)
+  plates: 'Say the total weight on the bar, like 100 kilos.',
+  savedAmount: 'Say how much, like 200 grams or 2 servings.',
+  servings: 'Say how many servings, like 2 servings.',
+  removeWhich: 'Say which food to take out, and from which meal.',
+  moveWhere: 'Say the food and where it goes, like the coffee to snacks.',
+  exportDays: "Exports cover 7, 30 or 90 days, or a year, so it's the last 30 days.",
+  coachClear: 'I left the coach chat as it is.',
+  bubbleCorner: 'Say which corner, like top left.',
+  programWhich: 'Say which lean bulk program, by its name.',
+  copyWhich: 'Which logged meal should I copy?',
+  platesUnit: 'Say the weights in one unit, like 100 kilos on a 20 kilo bar.',
 } as const;
 
 /* ------------------------------------------------------------ spoken names and days */
@@ -964,6 +979,186 @@ export function goneSaid(utterance: string): boolean {
   return GONE_RE.test(normalizeSpeech(utterance));
 }
 
+/* ------------------------------------------------------------ batch 3 helpers (docs/voice/BATCH3.md) */
+
+// The words a run of spoken number words is made of ("two twenty five", "one hundred and forty", "two point five").
+const LIFT_RUN_WORDS = new Set([...Object.keys(UNIT_WORDS).filter((w) => w !== 'oh'), ...Object.keys(TEN_WORDS), 'hundred', 'point', 'and']);
+
+/**
+ * Weights said in lifting talk: "two twenty five" = 225, "one thirty five" = 135, and one heard as a clock ("2:25").
+ * numbersIn adds those words up (27); this reads each run of number words alone with voiceSet.ts's own set parser, so
+ * the Log sets screen and the voice assistant hear lifting talk the same way. Read in pounds, so up to 1100.
+ */
+export function liftingNumbersIn(text: string): number[] {
+  const runs = [...text.matchAll(/\b\d{1,2}:\d{2}\b/g)].map((m) => m[0]);
+  let run: string[] = [];
+  const flush = () => {
+    while (run.length && (run[0] === 'and' || run[0] === 'point')) run.shift();
+    while (run.length && (run[run.length - 1] === 'and' || run[run.length - 1] === 'point')) run.pop();
+    if (run.length) runs.push(run.join(' '));
+    run = [];
+  };
+  for (const t of speechTokens(text)) {
+    if (LIFT_RUN_WORDS.has(t)) run.push(t);
+    else flush();
+  }
+  flush();
+  const out: number[] = [];
+  for (const r of runs) {
+    const p = parseSpokenSet(r, { unit: 'lb', kind: 'weight' });
+    // Back to the number as said (the parser rounds kilograms to 3 decimals; 2 decimals of a pound undo that exactly).
+    if (p.ok && p.set.weightKg !== null) out.push(Math.round((p.set.weightKg / KG_PER_LB) * 100) / 100);
+  }
+  return out;
+}
+
+/** True when `n` was said as a number this turn, in digits, words or lifting talk (plates: the total and the bar). */
+export function weightNumberSaid(n: number, utterance: string): boolean {
+  return said(n, utterance) || liftingNumbersIn(utterance).some((x) => Math.abs(x - n) < 1e-6);
+}
+
+/** Words that answer, reverse or delete something: another reading of the speech may never bring one in. */
+const DECIDING_WORDS = /\b(yes|yeah|yep|yup|okay|ok|sure|confirm|no|nope|not|never|dont|cancel|undo|stop|delete|remove|discard|clear|reset)\b/g;
+
+/**
+ * The recogniser's other guesses at what was said that are safe to show the planner: the same numbers as the reading
+ * the app acts on, no yes, no, undo or delete it didn't have, and not just the same words again. At most 3.
+ */
+export function otherReadings(heard: string, candidates: readonly string[]): string[] {
+  const numbers = (s: string) => JSON.stringify([numbersIn(repCountsHeard(s)), liftingNumbersIn(repCountsHeard(s))]);
+  const deciding = (s: string) => (normalizeSpeech(s.replace(/['’]/g, '')).match(DECIDING_WORDS) ?? []).sort().join(' ');
+  const seen = new Set([normalizeSpeech(heard)]);
+  const out: string[] = [];
+  for (const c of candidates) {
+    const key = normalizeSpeech(c);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    if (numbers(c) === numbers(heard) && deciding(c) === deciding(heard)) out.push(c.trim());
+  }
+  return out.slice(0, 3);
+}
+
+const SERVING_WORDS = new Set(['serving', 'servings', 'portion', 'portions', 'helping', 'helpings']);
+// Between a number and its servings word these make it a change or a guess, never the new total ("2 more servings",
+// "a second helping", "a couple of portions", "a double portion").
+const NOT_A_TOTAL = new Set(['more', 'extra', 'additional', 'another', 'couple', 'few', 'double', 'triple', 'second', 'third']);
+
+/**
+ * edit_meal option servings: `n` was said as the number of servings, in digits or words ("2", "two", "1.5", "one and a
+ * half", "half", "a" or "one" = 1, "1/2"), followed within two words by serving(s), portion(s) or helping(s) ("2
+ * servings", "half a portion", "a big helping", "a serving and a half" = 1.5). "2 more servings" is not a total.
+ */
+export function servingsSaid(n: number, utterance: string): boolean {
+  const text = utterance
+    .replace(/(\d+)\s+(\d+)\s*\/\s*(\d+)/g, (m, w: string, a: string, b: string) => (Number(b) ? String(Number(w) + Number(a) / Number(b)) : m))
+    .replace(/(\d+)\s*\/\s*(\d+)/g, (m, a: string, b: string) => (Number(b) ? String(Number(a) / Number(b)) : m))
+    .replace(/½/g, '.5')
+    .replace(/¼/g, '.25')
+    .replace(/¾/g, '.75');
+  const t = speechTokens(text);
+  const counts = spokenNumbers(t);
+  const covered = new Set<number>();
+  for (const x of counts) for (let i = x.start; i < x.next; i++) covered.add(i);
+  // "a serving" is one, unless the "a" belongs to a fraction ("half a serving", "a third of a serving").
+  t.forEach((w, i) => {
+    if ((w === 'a' || w === 'an') && !covered.has(i) && t[i - 1] !== 'half' && t[i - 1] !== 'of') counts.push({ value: 1, start: i, next: i + 1 });
+  });
+  return counts.some(({ value, next }) => {
+    for (let s = next; s <= next + 2 && s < t.length; s++) {
+      if (NOT_A_TOTAL.has(t[s])) return false;
+      if (SERVING_WORDS.has(t[s])) {
+        const half = t[s + 1] === 'and' && t[s + 2] === 'a' && t[s + 3] === 'half' ? 0.5 : 0;
+        return Math.abs(value + half - n) < 1e-6;
+      }
+    }
+    return false;
+  });
+}
+
+const MONTH_WORDS = new Set(['month', 'months']);
+const NO_GAP: ReadonlySet<string> = new Set();
+const SPAN_WORDS: Record<number, string> = { 7: 'week', 30: 'month', 90: 'quarter', 365: 'year' };
+
+/**
+ * open_screen export_*: `days` is a range the export screen offers and they said it, as the number ("the last 30 days")
+ * or its span: 7 "a week", 30 "a month", 90 "three months" or "a quarter", 365 "a year" or "12 months". A plural span
+ * ("two weeks", "6 months"), half of one ("half a year") or a span after another number ("a 2 week export") never counts.
+ */
+export function exportDaysSaid(days: number, utterance: string): boolean {
+  if (!(EXPORT_DAYS as readonly number[]).includes(days)) return false;
+  if (said(days, utterance)) return true;
+  if (days === 90 && saidWithUnit(3, utterance, MONTH_WORDS, NO_GAP)) return true;
+  if (days === 365 && saidWithUnit(12, utterance, MONTH_WORDS, NO_GAP)) return true;
+  const t = speechTokens(utterance);
+  const nums = spokenNumbers(t);
+  const word = SPAN_WORDS[days];
+  return t.some(
+    (w, i) =>
+      w === word &&
+      t[i - 1] !== 'half' &&
+      !((t[i - 1] === 'a' || t[i - 1] === 'an') && t[i - 2] === 'half') &&
+      !nums.some((x) => x.next === i && x.value !== 1),
+  );
+}
+
+const CORNER_UPDOWN: Record<string, ReadonlySet<string>> = { t: new Set(['top', 'upper']), b: new Set(['bottom', 'lower']) };
+const CORNER_SIDE: Record<string, string> = { l: 'left', r: 'right' };
+// Words that may sit between the two corner words ("top of the screen, on the left", "the right-hand side at the top").
+const CORNER_GAP = new Set(['hand', 'side', 'corner', 'of', 'the', 'screen', 'on', 'to', 'at', 'in', 'and']);
+
+/**
+ * set_appearance bubble_tl/tr/bl/br: that corner said in their words, its two words together ("top left", "upper
+ * right-hand corner", "the bottom, on the left", "left top"), so a stray "right" ("right, put it top left") never
+ * picks a corner.
+ */
+export function bubbleCornerSaid(option: string, utterance: string): boolean {
+  const m = /^bubble_([tb])([lr])$/.exec(option);
+  if (!m) return false;
+  const updown = CORNER_UPDOWN[m[1]];
+  const side = CORNER_SIDE[m[2]];
+  const t = normalizeSpeech(utterance).split(' ').filter(Boolean);
+  // The side word next to position i, going one way past at most 5 gap words.
+  const sideFrom = (i: number, step: 1 | -1): boolean => {
+    for (let j = i + step, gaps = 0; j >= 0 && j < t.length && gaps <= 5; j += step, gaps++) {
+      if (t[j] === side) return true;
+      if (!CORNER_GAP.has(t[j])) return false;
+    }
+    return false;
+  };
+  return t.some((w, i) => updown.has(w) && (sideFrom(i, 1) || sideFrom(i, -1)));
+}
+
+const CLEAR_WORDS = /\b(clear|delete|wipe|erase|reset|empty)\b/;
+// "history" alone never counts: "delete my weight history" is not the coach chat.
+const CHAT_WORDS = /\b(chat|chats|coach|conversation|conversations|messages)\b/;
+
+/** ask_coach option clear: a clear word and a chat word, both said this turn ("clear the coach chat", "wipe my chat history"). */
+export function coachClearSaid(utterance: string): boolean {
+  const text = normalizeSpeech(utterance);
+  return CLEAR_WORDS.test(text) && CHAT_WORDS.test(text);
+}
+
+const SLOT_NAME = /^(?:(?:my|the|yesterday'?s|today'?s|last night'?s|this morning'?s)\s+)?(breakfast|lunch|dinner|supper|snacks?)$/i;
+
+/** copy_meals: a name that is only a meal word ("breakfast", "yesterday's dinner") is that slot, never an entry's title. */
+export function slotWord(name: string): ActionMeal | null {
+  const m = SLOT_NAME.exec(name.trim());
+  if (!m) return null;
+  const w = m[1].toLowerCase();
+  return w === 'supper' ? 'dinner' : w.startsWith('snack') ? 'snack' : (w as ActionMeal);
+}
+
+/** open_screen export_*: any range in their words at all (a number, or days, weeks, months, a quarter, a year). */
+function rangeWordsIn(utterance: string): boolean {
+  return numbersIn(utterance).length > 0 || /\b(days?|weeks?|fortnight|months?|quarters?|years?)\b/.test(normalizeSpeech(utterance));
+}
+
+/** plates: the weight units in their words, kilos and pounds each. */
+function liftUnitsSaid(utterance: string): { kg: boolean; lb: boolean } {
+  const t = speechTokens(utterance);
+  return { kg: t.some((w) => MASS_WORDS.kg.has(w)), lb: t.some((w) => MASS_WORDS.lb.has(w)) };
+}
+
 /* ------------------------------------------------------------ the plan boundary */
 
 const MAX_ACTIONS = 5;
@@ -1000,7 +1195,11 @@ type Drop = { note: string | null };
 /** The actions that read `days`; every other action gets null. */
 const DAYS_TYPES: readonly ActionType[] = ['set_reminder', 'edit_routine', 'set_autolog'];
 
-function normaliseAction(raw: unknown, ctx: NormaliseContext): PlannedAction | Drop {
+/**
+ * One action through the contract. A Drop says why it went (or nothing). `side` collects sentences about an action that
+ * is KEPT but changed (an export's range), which normalisePlan says only if the action survives to run.
+ */
+function normaliseAction(raw: unknown, ctx: NormaliseContext, side: string[]): PlannedAction | Drop {
   if (!raw || typeof raw !== 'object') return { note: null };
   const r = raw as Record<string, unknown>;
   const type = pick(r.type, ACTION_TYPES);
@@ -1043,6 +1242,20 @@ function normaliseAction(raw: unknown, ctx: NormaliseContext): PlannedAction | D
       if (!a.screen) return { note: null };
       if ((a.screen === 'tracker' || a.screen === 'exercise') && !has(a.targetId, a.name)) return { note: null };
       if (a.screen !== 'tracker' && a.screen !== 'exercise') a.targetId = null;
+      // amount is an export's range in days, kept only as they said it ("the last month"). Any other range says what
+      // the export covers instead, and 30 makes that sentence true whatever range the screen showed last.
+      if (a.screen.startsWith('export_')) {
+        if (a.amount !== null && !exportDaysSaid(a.amount, ctx.utterance)) {
+          // No range in their words at all ("export my food diary"): the screen's own range, without a word about it.
+          if (!rangeWordsIn(ctx.utterance)) a.amount = null;
+          else {
+            side.push(PLAN_NOTES.exportDays);
+            a.amount = 30;
+          }
+        }
+      } else a.amount = null;
+      a.amount2 = null;
+      a.unit = null;
       break;
     case 'show_day':
       if (!a.day) return { note: null };
@@ -1066,6 +1279,15 @@ function normaliseAction(raw: unknown, ctx: NormaliseContext): PlannedAction | D
       if (!ctx.pendingKind) return { note: null };
       break;
     case 'log_saved':
+      if (!has(a.targetId, a.name)) return { note: null };
+      // A weight instead of servings ("200 grams of my overnight oats"): the number said with that mass word this turn.
+      // A unit the model left out is taken from their words, so 200 never logs as 200 servings; never when that number
+      // was also said as servings ("2 servings of my oats and 2 grams of creatine").
+      if (a.amount !== null && a.unit === null && !servingsSaid(a.amount, ctx.utterance)) a.unit = massUnitSaid(a.amount, null, ctx.utterance);
+      if (a.unit !== null && (MASS_KEYS as readonly string[]).includes(a.unit)) {
+        if (a.amount === null || !massUnitSaid(a.amount, a.unit, ctx.utterance)) return { note: PLAN_NOTES.savedAmount };
+      }
+      break;
     case 'log_supplement':
       if (!has(a.targetId, a.name)) return { note: null };
       break;
@@ -1090,9 +1312,22 @@ function normaliseAction(raw: unknown, ctx: NormaliseContext): PlannedAction | D
     case 'log_planned':
       if (!has(a.targetId, a.meal)) return { note: null };
       break;
-    case 'copy_meals':
-      if (!a.fromDay) return { note: null };
+    case 'copy_meals': {
+      // A meal word as the name ("copy yesterday's breakfast") is the slot to copy, never an entry's title. One listed
+      // entry keeps a slot they said as where it goes ("yesterday's lunch again for breakfast").
+      const slot = a.name ? slotWord(a.name) : null;
+      if (slot) {
+        if (!a.targetId || !a.meal) a.meal = slot;
+        a.name = null;
+      }
+      // A wrong-prefix or unlisted id (a saved- or recent- id, a meal- id CONTEXT doesn't list) is not "no target": with
+      // only from_day left it would copy that whole day instead of the one meal.
+      if (str(r.target_id, 60) && !a.targetId && !a.name) return { note: PLAN_NOTES.copyWhich };
+      // A whole day's meals need the day to copy from; one logged entry again ("the chicken bowl again") is picked by
+      // its listed meal- id or its title (the executor looks that up, from_day or not).
+      if (!has(a.fromDay, a.targetId, a.name)) return { note: null };
       break;
+    }
     case 'add_water':
     case 'set_rest_length':
       if (a.amount === null) return { note: null };
@@ -1149,16 +1384,30 @@ function normaliseAction(raw: unknown, ctx: NormaliseContext): PlannedAction | D
     case 'edit_meal': {
       // A change said while a food card waits is the card's (fix_food) unless it names a logged meal by its listed id.
       if (ctx.pendingKind === 'food' && !a.targetId) return { note: PLAN_NOTES.editCard };
+      // Batch 3: taking one food out (asks first: the option makes it a card) or moving one food needs that food; neither
+      // reads an amount or a unit.
+      if (a.option === 'remove_item' || a.option === 'move_item') {
+        a.amount = null;
+        a.unit = null;
+        if (!a.text) return { note: a.option === 'remove_item' ? PLAN_NOTES.removeWhich : PLAN_NOTES.moveWhere };
+      }
       if (!has(a.targetId, a.name, a.text)) return { note: PLAN_NOTES.editWhich };
-      if (a.amount !== null) {
-        const unit = massUnitSaid(a.amount, a.unit, ctx.utterance);
-        if (!unit) return { note: PLAN_NOTES.grams }; // "change the eggs to 3", "2 cups", fl_oz, servings, a bare "300"
-        a.unit = unit;
-      } else a.unit = null;
+      if (a.option === 'servings') {
+        // The servings they said ("2 servings", "half a portion"), 0.25 to 10; never grams or a count of something else.
+        if (a.amount === null || a.amount < 0.25 || a.amount > 10 || !servingsSaid(a.amount, ctx.utterance)) return { note: PLAN_NOTES.servings };
+        a.unit = null;
+      } else if (a.option === null) {
+        if (a.amount !== null) {
+          const unit = massUnitSaid(a.amount, a.unit, ctx.utterance);
+          if (!unit) return { note: PLAN_NOTES.grams }; // "change the eggs to 3", "2 cups", fl_oz, servings, a bare "300"
+          a.unit = unit;
+        } else a.unit = null;
+      }
       if (a.time !== null && parseClock(a.time) === null) return { note: PLAN_NOTES.time };
-      if (a.amount === null && !a.meal && !a.day && a.time === null) return { note: PLAN_NOTES.editWhat };
+      // move_item: where that food goes; a plain edit: something to change.
+      if (a.option === 'move_item' && !a.meal && !a.day && a.time === null) return { note: PLAN_NOTES.moveWhere };
+      if (a.option === null && a.amount === null && !a.meal && !a.day && a.time === null) return { note: PLAN_NOTES.editWhat };
       a.amount2 = null;
-      a.option = null;
       a.on = null;
       a.screen = null;
       break;
@@ -1240,11 +1489,13 @@ function normaliseAction(raw: unknown, ctx: NormaliseContext): PlannedAction | D
     case 'delete_set':
       // amount is a set number only when they said it as one ("set 3"); a weight or reps never selects a set.
       if (a.amount !== null && !(Number.isInteger(a.amount) && a.amount >= 1 && a.amount <= 50 && setNumberSaid(a.amount, ctx.utterance))) a.amount = null;
+      // A clock picks among a cardio machine's sessions ("the 7 am session"; it only selects, and the delete asks first).
+      // Strength sets never read it.
+      if (a.time !== null && parseClock(a.time) === null) a.time = null;
       a.text = null;
       a.amount2 = null;
       a.unit = null;
       a.option = null;
-      a.time = null;
       a.meal = null;
       a.fromDay = null;
       a.on = null;
@@ -1293,6 +1544,23 @@ function normaliseAction(raw: unknown, ctx: NormaliseContext): PlannedAction | D
       a.screen = null;
       break;
     case 'set_reminder':
+      if (a.option === 'test') {
+        // A test notification needs nothing else: which reminder, its time, days and switch are ignored.
+        a.targetId = null;
+        a.name = null;
+        a.text = null;
+        a.time = null;
+        a.on = null;
+        a.days = null;
+        a.amount = null;
+        a.amount2 = null;
+        a.unit = null;
+        a.meal = null;
+        a.day = null;
+        a.fromDay = null;
+        a.screen = null;
+        break;
+      }
       if (a.option === 'delete') {
         if (!has(a.targetId, a.name)) return { note: null };
         a.time = null;
@@ -1307,24 +1575,36 @@ function normaliseAction(raw: unknown, ctx: NormaliseContext): PlannedAction | D
       break;
     case 'edit_routine': {
       if (!a.option) return { note: PLAN_NOTES.routineWhich };
-      const needsRoutine = a.option !== 'create' && a.option !== 'split';
-      if (needsRoutine && !has(a.targetId, a.name)) return { note: PLAN_NOTES.routineWhich };
-      if (a.option === 'create') {
-        a.targetId = null;
-        if (!a.name) return { note: PLAN_NOTES.routineWhich };
-      }
-      if ((a.option === 'add_exercise' || a.option === 'remove_exercise') && !a.text) return { note: PLAN_NOTES.routineExercises };
-      if (a.option === 'add_days' || a.option === 'remove_days' || a.option === 'set_days') {
-        if (a.days === null) return { note: PLAN_NOTES.routineDays };
-      }
-      if (a.days !== null && parseWeekdays(a.days) === null) return { note: PLAN_NOTES.days };
-      if (a.option === 'split') {
-        // The days a week they said ("a four-day split"): a number in their words, 2 to 7.
-        if (a.amount === null || !Number.isInteger(a.amount) || a.amount < 2 || a.amount > 7 || !said(a.amount, ctx.utterance)) return { note: PLAN_NOTES.splitDays };
-        a.targetId = null;
+      if (a.option === 'program') {
+        // Batch 3: a lean bulk program added as routines, by its id from CONTEXT (lb-…) or its name. A routine id is not
+        // a program, and the program brings its own exercises and days.
+        if (a.targetId && !a.targetId.startsWith('lb-')) a.targetId = null;
+        if (!has(a.targetId, a.name)) return { note: PLAN_NOTES.programWhich };
         a.text = null;
         a.days = null;
-      } else a.amount = null;
+        a.amount = null;
+      } else {
+        // A lean bulk program is never one of their routines.
+        if (a.targetId?.startsWith('lb-')) a.targetId = null;
+        const needsRoutine = a.option !== 'create' && a.option !== 'split';
+        if (needsRoutine && !has(a.targetId, a.name)) return { note: PLAN_NOTES.routineWhich };
+        if (a.option === 'create') {
+          a.targetId = null;
+          if (!a.name) return { note: PLAN_NOTES.routineWhich };
+        }
+        if ((a.option === 'add_exercise' || a.option === 'remove_exercise') && !a.text) return { note: PLAN_NOTES.routineExercises };
+        if (a.option === 'add_days' || a.option === 'remove_days' || a.option === 'set_days') {
+          if (a.days === null) return { note: PLAN_NOTES.routineDays };
+        }
+        if (a.days !== null && parseWeekdays(a.days) === null) return { note: PLAN_NOTES.days };
+        if (a.option === 'split') {
+          // The days a week they said ("a four-day split"): a number in their words, 2 to 7.
+          if (a.amount === null || !Number.isInteger(a.amount) || a.amount < 2 || a.amount > 7 || !said(a.amount, ctx.utterance)) return { note: PLAN_NOTES.splitDays };
+          a.targetId = null;
+          a.text = null;
+          a.days = null;
+        } else a.amount = null;
+      }
       a.amount2 = null;
       a.unit = null;
       a.meal = null;
@@ -1495,12 +1775,58 @@ function normaliseAction(raw: unknown, ctx: NormaliseContext): PlannedAction | D
       a.screen = null;
       break;
     case 'set_units':
-    case 'set_appearance':
       if (!a.option) return { note: null };
       break;
+    case 'set_appearance':
+      if (!a.option) return { note: null };
+      // Moving the AI bubble: only to the corner they named ("top left"), never one the model picked.
+      if (a.option.startsWith('bubble_') && !bubbleCornerSaid(a.option, ctx.utterance)) return { note: PLAN_NOTES.bubbleCorner };
+      break;
     case 'ask_coach':
+      if (a.option === 'clear') {
+        // Emptying the chat (asks first) only when they said to clear it AND named the chat this turn; otherwise
+        // nothing at all happens (never a coach question instead).
+        if (!coachClearSaid(ctx.utterance)) return { note: PLAN_NOTES.coachClear };
+        a.targetId = null;
+        a.text = null;
+        a.name = null;
+        a.amount = null;
+        a.amount2 = null;
+        a.unit = null;
+        a.meal = null;
+        a.day = null;
+        a.fromDay = null;
+        a.time = null;
+        a.on = null;
+        a.screen = null;
+        break;
+      }
       if (!a.text) a.text = ctx.utterance.slice(0, 200) || null;
       if (!a.text) return { note: null };
+      break;
+    case 'plates':
+      // The total on the bar as they said it (digits, words or lifting talk: "two twenty five"); never the model's own
+      // arithmetic. kg or lb only (none = their unit), and the bar's weight only when they said one.
+      if (a.amount === null || !weightNumberSaid(a.amount, ctx.utterance)) return { note: PLAN_NOTES.plates };
+      if (a.amount2 !== null && !weightNumberSaid(a.amount2, ctx.utterance)) a.amount2 = null;
+      {
+        // The unit is the one in their words, for the total and the bar alike; the model's unit never decides it. Both
+        // said ("225 pounds on a 20 kilo bar"): which number has which unit isn't sure enough to answer, so they're asked
+        // for one unit. None: their own unit.
+        const units = liftUnitsSaid(ctx.utterance);
+        if (units.kg && units.lb) return { note: PLAN_NOTES.platesUnit };
+        a.unit = units.kg ? 'kg' : units.lb ? 'lb' : null;
+      }
+      a.targetId = null;
+      a.text = null;
+      a.name = null;
+      a.meal = null;
+      a.day = null;
+      a.fromDay = null;
+      a.time = null;
+      a.on = null;
+      a.option = null;
+      a.screen = null;
       break;
     case 'hands_free':
       if (a.on === null) return { note: null };
@@ -1538,15 +1864,20 @@ export function normalisePlan(raw: unknown, ctx: NormaliseContext): PlanResult {
     (ctx.pendingKind === 'food' && rawTypes.some((t) => t === 'fix_food' || t === 'edit_card' || t === 'cancel')) ||
     (ctx.pendingKind === 'confirm' && rawTypes.includes('cancel'));
 
+  // Sentences about actions that are kept but changed (an export's range), said only if that action runs.
+  const keptNotes = new Map<PlannedAction, string[]>();
+
   for (let k = 0; k < items.length; k++) {
     if (confirmOverruled && rawTypes[k] === 'confirm') continue;
-    const res = normaliseAction(items[k], ctx);
+    const side: string[] = [];
+    const res = normaliseAction(items[k], ctx, side);
     if (!('type' in res)) {
       if (res.note) {
         if (!notes.includes(res.note)) notes.push(res.note);
       } else droppedGeneric = true;
       continue;
     }
+    if (side.length) keptNotes.set(res, side);
     if (isCardAction(res)) {
       if (card) droppedCard = true;
       else card = res;
@@ -1608,6 +1939,7 @@ export function normalisePlan(raw: unknown, ctx: NormaliseContext): PlanResult {
   if (card) kept.push(card);
   if (droppedCard) notes.push(PLAN_NOTES.oneCard);
   if (droppedGeneric && !notes.length) notes.push(PLAN_NOTES.partial);
+  for (const x of kept) for (const n of keptNotes.get(x) ?? []) if (!notes.includes(n)) notes.push(n);
 
   return {
     say: say || (kept.length ? PLAN_FALLBACK.acted : notes.length ? '' : PLAN_FALLBACK.unclear),

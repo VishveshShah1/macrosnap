@@ -1,5 +1,14 @@
 # Talk to MacroSnap — where the build stands (2026-11-28, after batch 1)
 
+**2026-12-26, misheard gym commands** (how it works, the say-list and real mishearings: `VOICE-TEST.md`). Built, checked
+(tsc, unit, 183/183 voice checks, browser voice/assistant/core/gym/round2/round4/round5) and backed up as
+`/Users/shah/macrosnap-voice-backups/app-release-2026-12-26-gym-hearing.apk` (SHA-256 `a509164f…`); installed on
+the Pixel 12-26 04:40 (data kept, opens with no crash); not committed, web not deployed.
+A second build with the say-list fixes (`app-release-2026-12-26-saylist.apk`, SHA-256 `7ba08ffb…`, 05:00) passes the same
+checks and replaced it on the Pixel at 05:04 (data kept, opens with no crash). Whether the recogniser uses the gym words, and how the planner reads real mishearings, can
+only be seen on the phone. The voice checks can run side by side (about 3 minutes instead of 15 or more) if each process
+gets its own `TMPDIR`: `e2e/unit.js` rewrites a stub file there.
+
 Built (workflow wf_614f560f-c43: five builders + an integrator). `npx tsc --noEmit` is clean and every unit suite passes.
 - Planner `src/lib/assistant.ts`, actions `assistantActions.ts`, gym `gymActions.ts` (+ `log-exercise.tsx` now saves through
   `logSetFor`), speech `speech(.web).ts` / `keepAwake(.web).ts` / Kotlin TTS + keep-awake in `modules/macrosnap-native`,
@@ -315,7 +324,72 @@ flake, not the app: a render loop would crash every load. Gradle rebuilt the APK
 - Not independently reviewed: the round-7 fixes and the card-notes fix were checked by their own checks and the full
   run only. Per the advisor, no further open-ended review round.
 
-## Current build (2026-12-01, voice batch 2b)
+## Current build (2026-12-05 21:29, voice batch 3; installed 12-05 21:59)
+
+Voice batch 3 (`BATCH3.md`; "make the rest of the app voice activated"): 62 action types. Plates, servings, taking a
+food out of a meal or moving it, one earlier meal again, a saved meal by weight, report and nutrient groups, exports
+with a range, a test notification, clearing the coach chat, the bubble's corner, lean bulk programs, and cardio
+sessions on the machine's own screen. publik's sign-in is unchanged. Source: `284da5d` plus the uncommitted batch 3
+changes (snapshots in `/Users/shah/macrosnap-voice-backups/`: `snap-20261205-batch3-wave1.tgz` before the review
+fixes, `snap-20261205-batch3-labelfix.tgz` the final source; `snap-20261205-batch3-final.tgz` is older, from before
+the label fix, despite its name).
+- Review: one fresh reviewer, 12 findings, no safety-rule break; 8 fixed with checks, 4 left as follow-ups (BATCH3.md
+  "As built"). One more found afterwards and fixed with checks: logSaved's servings labels counted as 1 once their
+  recipe or saved meal was gone (BATCH3.md fix 1).
+- Checks on the final code (after the review fixes and the label fix), 2026-12-05 21:27–21:50: `npx tsc --noEmit`
+  clean; `node e2e/unit.js` all suites (batch3 276, assistantLogic 672, assistantPlan 360, assistantSafety 120, batch2
+  182, assistantActionsText 1125); `node e2e/voicechecks.js` all 181 (actions.smoke 1266, batch3-gym 208 on both
+  fakes); browser suites on the final web build (service-worker build `d847c2c99c41`, newer than every source file):
+  voice.js 21/21 (new: report_30, export_diary, nutrients_minerals, the bubble moved by voice), assistant.js 4/4,
+  core.js 11/11, gym.js 3/3, round2.js 7/7 (the CSV and PDF export taps), round4.js 12/12, no page errors. No browser
+  suite covers the lean bulk screen.
+- APK: built 2026-12-05 21:29 with `./gradlew assembleRelease` only (no install), 63.8 MB (63,832,959 bytes), SHA-256
+  `bee16a09f28774e4947d48da40926967fff715c803f93fbba6e28b8689d15138`, in-project key (SHA-1 5e8f1606…, as on the phone),
+  one token-shaped string (the publik app token), and the batch 3 and review-fix strings in its bundle (Gradle re-ran
+the JS bundle task, 2119 modules, after the last source edit). Copy:
+  `/Users/shah/macrosnap-voice-backups/app-release-2026-12-05-batch3.apk` (it replaced the 21:09 build, which lacked the
+  servings-label fix and was never installed).
+- Installed on the Pixel 2026-12-05 21:59 at your word ("Install it"), over USB with `adb install -r` (data kept:
+  firstInstallTime still 2026-08-21, lastUpdateTime 21:59:26). The phone's screen was on, so the app wasn't opened. The
+  home-screen widget's update worker then ran the new bundle twice with result SUCCESS, Play Protect called it not
+  harmful, and the crash buffer has no MacroSnap entry. Not yet checked on screen.
+- Rollback: `adb install -r /Users/shah/macrosnap-voice-backups/app-release-2026-12-05-publik.apk` (same versionCode 1
+  and key, so data is kept).
+- Phone-only, not verified: the Android share sheet after a voice export and hands-free resuming after it, the test
+  notification, the cardio handle on a real Log sets screen, and how the new lines sound.
+- Not verified with a real model: every planner check uses fake plans, so no real model has yet picked the new options
+  (plates, servings, remove/move item, the new screens) or sent a time on delete_set.
+- Web: not deployed; the live site is still batch 2b.
+
+## Build of 2026-12-05 00:07, publik sign-in (installed 12-05 00:25; replaced on the phone by batch 3 12-05 21:59)
+
+Voice batch 2b plus publik's module (`src/publik/`; AGENTS.md "publik"): the Android app opens on **Sign in with
+publik** and counts its users, and Settings has a publik card ("Count app use", "Sign out of publik"). The web build
+passes straight through. Source: `284da5d` on `main`.
+- Checks: `npx tsc --noEmit` clean. The release bundle carries the app token (inlined) and the gate's strings; a web
+  export has none of the publik module. The unit, voice and browser suites were not re-run for this change.
+- APK: built 2026-12-05 00:07, 63.8 MB (63,769,255 bytes), SHA-256
+  `9c07b3e7fe133c17811e397b2eca7ed98bfe84f77799f038c757b765737fb67d`, in-project key (SHA-1 5e8f1606…, as batch 2b).
+  Copy: `/Users/shah/macrosnap-voice-backups/app-release-2026-12-05-publik.apk`.
+- Installed on the Pixel 2026-12-05 00:25 over USB at the user's request (`adb install -r`, data kept: firstInstallTime
+  is still 2026-08-21). Opened while the phone's screen was off, it started with no error or crash in its log (JS:
+  `Running "main"`). On-screen check passed (the user, 12-05): the first screen is Sign in with publik, sign-in stays
+  in the app, and it then lands on Today (publik setup.md step 6). The same process ran from launch through the
+  sign-in, and the crash buffer has no MacroSnap entry.
+- Rollback: `adb install -r /Users/shah/macrosnap-voice-backups/app-release-2026-12-01-batch2b.apk` (same versionCode 1
+  and key, so data is kept).
+- README path, 12-05 00:45, in a fresh clone of GitHub at `284da5d`: `npm ci`, `npm run android:prebuild` (it loads
+  `.env`) and `npm run android:release` all exit 0; the build took 1 min 38 s with a warm Gradle cache. Its APK is
+  63,769,255 bytes like the one above, carries the token and has the same key (Expo's template `debug.keystore` is the
+  stock one). `expo run:android` installed it over the phone's app (data kept: firstInstallTime unchanged) and opened it
+  with a dev-client link, which expo-router sends to the home route. Its log has two `HeadlessJsTaskContext`
+  SoftExceptions ("CatalystInstance not available") from the home-screen widget's update worker starting before the
+  app's React instance was ready; no crash. The 00:25 launch had none, so it looks like a start-up race.
+- Released on GitHub as v1.0.0 (tag at `284da5d`) 2026-12-05 00:50 at the user's request, so publik's listing can move
+  off `695ee7b` (no token).
+- Web: unchanged, still batch 2b (below).
+
+## Build of 2026-12-01 12:19, voice batch 2b (installed 12-01 12:53; replaced on the phone by the publik build 12-05; still the web build)
 
 Batch 2b (BATCH2.md "Batch 2b"): the usual fast (teen limit inside `setUsualFastProtocol`), the full nutrient panel
 switch, Health Connect sync, and the spoken "Rest's over." between turns. 61 action types.

@@ -38,6 +38,12 @@ const PLANS = [
   ['make it three eggs', () => ({ say: 'Changing the card.', actions: [act('fix_food', { text: 'make it three eggs' })] })],
   ['take a glass of water off', () => ({ say: 'Taking some water off.', actions: [act('add_water', { amount: 1, unit: 'glass', option: 'remove' })] })],
   ['open my saved meals', () => ({ say: 'Opening your saved meals.', actions: [act('open_screen', { screen: 'add_saved' })] })],
+  // Batch 3: screens that take their setting from the link (no days said, so the export keeps its 30 days).
+  ['show my report for the last 30 days', () => ({ say: 'Opening your report.', actions: [act('open_screen', { screen: 'report_30' })] })],
+  ['export my food diary', () => ({ say: 'Opening the food diary export.', actions: [act('open_screen', { screen: 'export_diary' })] })],
+  ['what minerals am i low on', () => ({ say: 'Opening your minerals.', actions: [act('open_screen', { screen: 'nutrients_minerals' })] })],
+  ['move the bubble to the top left', () => ({ say: 'Moving the bubble.', actions: [act('set_appearance', { option: 'bubble_tl' })] })],
+  ['move the bubble to the bottom right', () => ({ say: 'Moving the bubble.', actions: [act('set_appearance', { option: 'bubble_br' })] })],
   // "One shot" is a count, not a dose; the model puts mg on it anyway. It must never be stored as 1 mg.
   ['i took one shot of ozempic', () => ({ say: 'Recording your dose.', actions: [act('log_glp1_dose', { amount: 1, unit: 'mg' })] })],
   ['log 500 ml of water', () => ({ say: 'Adding your water.', actions: [act('add_water', { amount: 500, unit: 'ml' })] })],
@@ -541,6 +547,70 @@ function route(body) {
     await p.waitForFunction(() => !document.querySelector('[aria-label="Voice assistant"]'), { timeout: 8000 });
     await p.waitForSelector(savedPanel, { timeout: 8000 });
     t.ok('a screen opens by voice', 'open_screen add_saved → /search?mode=saved, sheet closed, saved meals listed; asked again after tapping Recent, Saved shows again');
+  });
+
+  // Batch 3: the report applies ?range= on arrival, then takes it off the route.
+  await t.step('report_30 opens on 30 days', async () => {
+    await p.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await t.has('kcal left', 15000);
+    await openVoice();
+    await turn('show my report for the last 30 days');
+    await p.waitForFunction(() => location.pathname === '/report' && !document.querySelector('[aria-label="Voice assistant"]'), { timeout: 8000 });
+    await t.has('of 30 days logged', 10000); // the range chips always read "30 days"; this line counts the period shown
+    await p.waitForFunction(() => !location.search.includes('range='), { timeout: 5000 });
+    t.ok('report_30 opens on 30 days', 'open_screen report_30 → /report on 30 days, ?range= taken off the route');
+  });
+
+  // The export screen makes the file asked for once on arrival; the web shares only from a tap, so it waits behind
+  // Save or share.
+  await t.step('export_diary starts the diary', async () => {
+    await openVoice();
+    await turn('export my food diary');
+    await p.waitForFunction(() => location.pathname === '/export' && !document.querySelector('[aria-label="Voice assistant"]'), { timeout: 8000 });
+    const first = new Date();
+    first.setDate(first.getDate() - 29); // the screen's default 30 days, counted by calendar day as day.ts addDays does
+    await t.has(`macrosnap-food-diary-${dayKey(first)}-to-${TODAY}.csv`, 15000);
+    await t.has('Save or share', 5000);
+    await p.waitForFunction(() => !location.search.includes('kind='), { timeout: 5000 });
+    t.ok('export_diary starts the diary', 'open_screen export_diary → /export, the 30-day food diary made at once with Save or share, ?kind= taken off the route');
+  });
+
+  // Batch 3: the nutrient report opens the group asked for (?group=), then takes it off the route.
+  await t.step('nutrients_minerals opens minerals', async () => {
+    await p.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await t.has('kcal left', 15000);
+    await openVoice();
+    await turn('what minerals am I low on');
+    await p.waitForFunction(() => location.pathname === '/nutrients' && !document.querySelector('[aria-label="Voice assistant"]'), { timeout: 8000 });
+    await t.has('Elements your body needs in small amounts', 10000); // the Minerals score's text, shown only while it is open
+    await p.waitForFunction(() => !location.search.includes('group='), { timeout: 5000 });
+    t.ok('nutrients_minerals opens minerals', 'open_screen nutrients_minerals → /nutrients with Minerals open, ?group= taken off the route');
+  });
+
+  // Batch 3: the corner is saved while the bubble is hidden under the sheet; the bubble moves there once the sheet closes.
+  await t.step('bubble moves by voice', async () => {
+    await p.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await t.has('kcal left', 15000);
+    const corner = async () => {
+      const el = await p.waitForSelector('[aria-label="Open AI assistant"]', { timeout: 8000 });
+      await sleep(1200); // the spring settles
+      const b = await el.boundingBox();
+      const [w, h] = await p.evaluate(() => [window.innerWidth, window.innerHeight]);
+      return `${b.y + b.height / 2 < h / 2 ? 't' : 'b'}${b.x + b.width / 2 < w / 2 ? 'l' : 'r'}`;
+    };
+    const first = await corner();
+    if (first !== 'br') throw new Error(`the bubble started at ${first}, not bottom right`);
+    await openVoice();
+    await turn('move the bubble to the top left');
+    await closeVoice();
+    const moved = await corner();
+    if (moved !== 'tl') throw new Error(`after "move the bubble to the top left" it sits at ${moved}`);
+    await openVoice();
+    await turn('move the bubble to the bottom right');
+    await closeVoice();
+    const back = await corner();
+    if (back !== 'br') throw new Error(`after "move the bubble to the bottom right" it sits at ${back}`);
+    t.ok('bubble moves by voice', 'set_appearance bubble_tl → top left once the sheet closes; bubble_br → bottom right again');
   });
 
   await t.step('typed message', async () => {

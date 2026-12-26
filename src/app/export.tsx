@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
 
 import { Banner, Button, Card, Chip, H2, Muted, Row, Screen } from '@/components/kit';
 import { addDays, dayKey, prettyDay } from '@/lib/day';
@@ -39,6 +40,9 @@ const ITEMS: { kind: Kind; title: string; detail: string; icon: React.ComponentP
 export default function ExportScreen() {
   const t = useTheme();
   const { profile, unit } = useApp();
+  // Only setParams is used: it updates this screen's own params.
+  const navigation = useNavigation<{ setParams: (params: { kind?: string; days?: string }) => void }>();
+  const params = useLocalSearchParams<{ kind?: string; days?: string }>();
   const [days, setDays] = useState<number>(30);
   const [busy, setBusy] = useState<Kind | null>(null);
   const [ready, setReady] = useState<PreparedFile | null>(null);
@@ -47,19 +51,22 @@ export default function ExportScreen() {
   const to = dayKey();
   const from = addDays(to, -(days - 1));
 
-  const make = async (kind: Kind) => {
+  // `rangeDays`: a voice request sets the period and makes the file in the same moment, before the state updates.
+  const make = async (kind: Kind, rangeDays: number = days) => {
     if (!profile) return;
+    const last = dayKey();
+    const first = addDays(last, -(rangeDays - 1));
     setBusy(kind);
     setError(null);
     setReady(null);
     try {
       let file: PreparedFile;
-      if (kind === 'nutrition-pdf') file = await prepareFile(exportFileName('nutrition-report', from, to, 'pdf'), await nutritionReportPdf(from, to, profile, unit), 'application/pdf');
-      else if (kind === 'doctor-pdf') file = await prepareFile(exportFileName('health-summary', from, to, 'pdf'), await doctorReportPdf(from, to, profile, unit), 'application/pdf');
+      if (kind === 'nutrition-pdf') file = await prepareFile(exportFileName('nutrition-report', first, last, 'pdf'), await nutritionReportPdf(first, last, profile, unit), 'application/pdf');
+      else if (kind === 'doctor-pdf') file = await prepareFile(exportFileName('health-summary', first, last, 'pdf'), await doctorReportPdf(first, last, profile, unit), 'application/pdf');
       else {
         const csv =
-          kind === 'diary' ? await foodDiaryCsv(from, to) : kind === 'daily' ? await dailyNutritionCsv(from, to, unit) : kind === 'health' ? await healthCsv(from, to, unit) : await workoutsCsv(from, to, unit);
-        file = await prepareFile(exportFileName(kind === 'diary' ? 'food-diary' : kind === 'daily' ? 'daily-nutrition' : kind, from, to, 'csv'), csv, 'text/csv');
+          kind === 'diary' ? await foodDiaryCsv(first, last) : kind === 'daily' ? await dailyNutritionCsv(first, last, unit) : kind === 'health' ? await healthCsv(first, last, unit) : await workoutsCsv(first, last, unit);
+        file = await prepareFile(exportFileName(kind === 'diary' ? 'food-diary' : kind === 'daily' ? 'daily-nutrition' : kind, first, last, 'csv'), csv, 'text/csv');
       }
       setReady(file);
       // Android can open the share sheet straight away; the web has to wait for a tap.
@@ -70,6 +77,33 @@ export default function ExportScreen() {
       setBusy(null);
     }
   };
+
+  // A file asked for by voice ("export my food diary for the last month" opens /export?kind=diary&days=30): set the
+  // period and make that file, as a tap on it does (Android then opens the share sheet, the web shows Save or share),
+  // then take both params off this route with the screen's own navigation (router.setParams throws on a cold start
+  // straight to this route). `arrived` makes it run once per arrival: a re-run before the params are gone (the profile
+  // loading, a development double effect) never makes the file twice, and it resets once they are gone, so the same
+  // request sent again runs again.
+  const arrived = useRef<string | null>(null);
+  useEffect(() => {
+    if (!params.kind) {
+      arrived.current = null;
+      return;
+    }
+    // The file needs the profile: this runs again once it has loaded.
+    if (!profile) return;
+    const key = `${params.kind}|${params.days ?? ''}`;
+    if (arrived.current === key) return;
+    arrived.current = key;
+    const kind = ITEMS.find((item) => item.kind === params.kind)?.kind;
+    const sent = Number(params.days);
+    const rangeDays = RANGES.some((r) => r.days === sent) ? sent : days;
+    if (kind) {
+      setDays(rangeDays);
+      void make(kind, rangeDays);
+    }
+    navigation.setParams({ kind: undefined, days: undefined });
+  }, [params.kind, params.days, profile, navigation, days, make]);
 
   if (!profile) return null;
 

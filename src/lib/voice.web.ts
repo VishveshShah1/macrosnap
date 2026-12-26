@@ -1,3 +1,4 @@
+import { language, recognitionSample } from './recognition';
 import type { VoiceErrorKind, VoiceModuleSurface, VoiceOwner } from './assistantTypes';
 import { stopSpeaking } from './speech';
 import type { VoiceCallbacks, VoiceHandle, VoiceOptions } from './voice';
@@ -18,12 +19,14 @@ export type { VoiceCallbacks, VoiceHandle, VoiceOptions } from './voice';
 
 interface RecognitionResult {
   isFinal: boolean;
-  0: { transcript: string };
+  length: number;
+  [i: number]: { transcript: string };
 }
 interface Recognition {
   continuous: boolean;
   interimResults: boolean;
   lang: string;
+  maxAlternatives: number;
   onstart: (() => void) | null;
   onresult: ((e: { results: ArrayLike<RecognitionResult> }) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
@@ -150,7 +153,8 @@ export async function startVoice(cb: VoiceCallbacks, opts: VoiceOptions = {}): P
   // One phrase for commands (the browser stops after it), open-ended for dictation.
   rec.continuous = !opts.single;
   rec.interimResults = true;
-  rec.lang = (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
+  try { rec.maxAlternatives = 5; } catch { /* Some engines always return one. */ }
+  rec.lang = language() || (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
 
   let committed = '';
   let interim = '';
@@ -216,8 +220,14 @@ export async function startVoice(cb: VoiceCallbacks, opts: VoiceOptions = {}): P
     let pending = '';
     for (let i = 0; i < e.results.length; i++) {
       const r = e.results[i];
-      if (r.isFinal) finals = join(finals, r[0].transcript);
-      else pending = join(pending, r[0].transcript);
+      if (!r?.[0]) continue;
+      if (r.isFinal) {
+        const alternatives = owner === 'assistant' || opts.vocabulary
+          ? Array.from(r).slice(1, 5).map(choice => choice.transcript) : [];
+        const sample = recognitionSample(r[0].transcript, alternatives);
+        cb.onSample?.(sample);
+        finals = join(finals, sample.chosen);
+      } else pending = join(pending, r[0].transcript);
     }
     committed = finals;
     interim = pending;

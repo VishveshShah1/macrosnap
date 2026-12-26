@@ -9,6 +9,10 @@ export async function ensurePermission(): Promise<boolean> {
   return false;
 }
 
+export async function notificationsAllowed(): Promise<boolean> {
+  return false;
+}
+
 export async function rescheduleAll(): Promise<number> {
   return 0;
 }

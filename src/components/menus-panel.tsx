@@ -6,12 +6,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button, Card, H2, Muted, Row } from '@/components/kit';
 import { MACRO, RADIUS, SPACE, useTheme } from '@/lib/theme';
 import {
-  ALL_LIBRARY_ITEMS,
+  findLibraryItems,
   FOOD_SOURCES,
   libraryItemToFood,
   type LibraryItem,
 } from '@/lib/foodLibrary';
-import { matchesSearch } from '@/lib/search';
+import { recipeFood } from '@/lib/indianFood';
 import { setPendingScan } from '@/lib/pending';
 import type { MealCategory } from '@/lib/types';
 
@@ -22,33 +22,39 @@ import type { MealCategory } from '@/lib/types';
  * asks how many you had. Grams still ride along underneath so the review card,
  * the guards and the totals all keep working unchanged.
  */
-export function MenusPanel({ category }: { category: MealCategory }) {
+export function MenusPanel({ category, day }: { category: MealCategory; day: string }) {
   const t = useTheme();
   const router = useRouter();
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<LibraryItem | null>(null);
+  const [size, setSize] = useState(0);
   const [count, setCount] = useState(1);
 
   const searching = query.trim().length >= 2;
   const results = searching
-    ? ALL_LIBRARY_ITEMS.filter((e) =>
-        matchesSearch(`${e.item.name} ${e.source.name}`, query),
-      ).slice(0, 40)
+    ? findLibraryItems(query)
     : [];
   const source = FOOD_SOURCES.find((f) => f.id === sourceId) ?? null;
 
+  const serving = picked?.recipe?.servings[size];
+  const portion = (item: LibraryItem, n: number) => {
+    if (!item.recipe || !serving) return libraryItemToFood(item, n);
+    const food = recipeFood(item.recipe, n * serving.grams);
+    return { ...food, name: n === 1 ? food.name : n + ' × ' + food.name };
+  };
   const add = () => {
     if (!picked) return;
     setPendingScan({
       title: count === 1 ? picked.name : `${count} × ${picked.name}`,
-      items: [libraryItemToFood(picked, count)],
+      items: [portion(picked, count)],
+      day,
       photoUri: null,
       confidence: null,
       source: 'manual',
       category,
       warnings: [],
-      notes:
+      notes: picked.recipe ? 'Home recipe estimate. Review portions and cooking fat.' :
         'Published nutrition information, rounded. Chains reformulate and portions vary by country, so treat it as a good estimate.',
     });
     setPicked(null);
@@ -58,14 +64,25 @@ export function MenusPanel({ category }: { category: MealCategory }) {
 
   // Step 2: how many of it did you have.
   if (picked) {
-    const preview = libraryItemToFood(picked, count);
+    const preview = portion(picked, count);
+    const one = portion(picked, 1);
     return (
       <Card style={{ marginBottom: SPACE.md }}>
         <H2>{picked.name}</H2>
         <Muted>
-          One {picked.unit} is about {picked.grams} g · {picked.calories} kcal
+          One {serving?.unit ?? picked.unit} is about {one.estimated_grams} g · {one.calories} kcal
         </Muted>
-        {picked.estimated ? (
+        {picked.recipe && picked.recipe.servings.length > 1 && (
+          <Row style={{ flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.sm }}>
+            {picked.recipe.servings.map((s, i) => (
+              <Pressable key={i} onPress={() => setSize(i)} accessibilityRole="radio" accessibilityState={{ checked: size === i }} aria-checked={size === i}
+                style={{ padding: SPACE.sm, borderRadius: RADIUS.md, borderWidth: 1, borderColor: size === i ? t.accent : t.border }}>
+                <Text style={{ color: t.text }}>{s.label} · {s.grams} g</Text>
+              </Pressable>
+            ))}
+          </Row>
+        )}
+        {picked.recipe?.estimated ? <Muted>{picked.recipe.estimated}</Muted> : picked.estimated ? (
           <View style={{ marginTop: SPACE.sm }}>
             <Text style={{ color: t.warn, fontSize: 12, lineHeight: 17 }}>
               Estimated — this item&apos;s nutrition is not published, so the figures are a
@@ -86,7 +103,7 @@ export function MenusPanel({ category }: { category: MealCategory }) {
           <View style={{ alignItems: 'center', flex: 1 }}>
             <Text style={{ color: t.text, fontSize: 30, fontWeight: '800' }}>{count}</Text>
             <Text style={{ color: t.textFaint, fontSize: 12 }}>
-              {picked.unit}
+              {serving?.unit ?? picked.unit}
               {count === 1 ? '' : 's'}
             </Text>
           </View>
@@ -122,7 +139,7 @@ export function MenusPanel({ category }: { category: MealCategory }) {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search every menu — e.g. junior chicken"
+          placeholder="Search menus and recipes, e.g. bhindi"
           placeholderTextColor={t.textFaint}
           style={{ flex: 1, color: t.text, fontSize: 15, marginLeft: SPACE.sm, height: 46 }}
           autoCorrect={false}
@@ -138,6 +155,7 @@ export function MenusPanel({ category }: { category: MealCategory }) {
               key={`${e.source.id}-${e.item.name}-${i}`}
               onPress={() => {
                 setPicked(e.item);
+                setSize(0);
                 setCount(1);
               }}
               style={{ marginBottom: SPACE.sm, padding: SPACE.md }}>
@@ -174,6 +192,7 @@ export function MenusPanel({ category }: { category: MealCategory }) {
               key={item.name}
               onPress={() => {
                 setPicked(item);
+                setSize(0);
                 setCount(1);
               }}
               style={{ marginBottom: SPACE.sm, padding: SPACE.md }}>
@@ -203,8 +222,7 @@ export function MenusPanel({ category }: { category: MealCategory }) {
       ) : (
         <>
           <Muted>
-            Counted per item instead of per gram. Figures are published nutrition data, rounded — a
-            barcode scan is more exact where one exists.
+            Choose a serving from a menu or home recipe. Indian dishes show normal oil here. Your household setting applies when you open a dish.
           </Muted>
           <View style={{ marginTop: SPACE.md }}>
             {FOOD_SOURCES.map((f) => (

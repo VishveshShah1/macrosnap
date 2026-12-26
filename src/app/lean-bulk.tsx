@@ -8,6 +8,7 @@ import { MACRO, RADIUS, SPACE, useTheme } from '@/lib/theme';
 import { useApp } from '@/lib/store';
 import { clampLeanRate, dailyDeltaFor } from '@/lib/nutrition';
 import { getRoutines, getWeights } from '@/lib/db';
+import { useDataVersion } from '@/lib/dataVersion';
 import { getTrainingDays } from '@/lib/settings';
 import {
   DAY_NAMES,
@@ -59,10 +60,14 @@ export default function LeanBulkGuideScreen() {
     if (profile) setCheckIn(leanBulkCheckIn(profile, weights));
   }, [profile]);
 
+  const dataVersion = useDataVersion();
   useFocusEffect(
     useCallback(() => {
+      // Never true: the React Compiler keeps only deps a callback reads, and a voice program add (or its Undo) must
+      // show on the cards.
+      if (dataVersion < 0) return;
       load();
-    }, [load]),
+    }, [load, dataVersion]),
   );
 
   const tips = useMemo(() => leanBulkTips(profile), [profile]);
@@ -104,7 +109,7 @@ export default function LeanBulkGuideScreen() {
     if (!program) return;
     setBusyId(programId);
     try {
-      const added = await addProgramToRoutines(program);
+      const added = (await addProgramToRoutines(program)).length;
       setNote({
         id: programId,
         text:

@@ -210,6 +210,17 @@ const chipTitled = (title) => view().turns.flatMap((t) => t.chips).find((x) => x
   plans = W.planCalls.length;
   await say('scratch that');
   ok('3f: "scratch that" reverses the discard', c3f.undos === 1 && W.planCalls.length === plans, { undos: c3f.undos });
+  // The same for a cleared coach chat (batch 3: "Cleared the coach chat"): "delete that" never brings the chat back.
+  const c3g = { runs: 0, undos: 0 };
+  await questionUp(delQuestion(c3g, 'Cleared the coach chat', 'Clear the coach chat? 12 messages go.'));
+  await say('yes');
+  plans = W.planCalls.length;
+  W.plans.push({ say: 'Which record should I delete?', actions: [], notes: [] });
+  await say('delete that');
+  ok('3g: "delete that" after clearing the coach chat goes to the planner and leaves it cleared', W.planCalls.length === plans + 1 && c3g.runs === 1 && c3g.undos === 0, { calls: W.planCalls.length - plans, runs: c3g.runs, undos: c3g.undos });
+  plans = W.planCalls.length;
+  await say('undo');
+  ok('3g: "undo" still brings the chat back', c3g.undos === 1 && W.planCalls.length === plans, { undos: c3g.undos });
 
   // ---- 4. A delete question counts only once heard.
   await fresh();

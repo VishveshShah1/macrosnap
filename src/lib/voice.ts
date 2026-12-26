@@ -1,3 +1,4 @@
+import { commandHints, foodHints, gymHints, language, recognitionSample, type RecognitionSample } from './recognition';
 import { PermissionsAndroid, Platform } from 'react-native';
 
 import type { VoiceEndReason, VoiceErrorKind, VoiceModuleSurface, VoiceOwner } from './assistantTypes';
@@ -35,11 +36,14 @@ export interface VoiceCallbacks {
   onEnd(spoken: string, reason?: VoiceEndReason): void;
   /** The microphone is open and listening (the recogniser is ready for speech). */
   onReady?(): void;
+  onSample?(sample: RecognitionSample): void;
 }
 
 export interface VoiceOptions {
   /** Stop after the first phrase: for commands like "80 kilos for 8" rather than dictation. */
   single?: boolean;
+  /** The words to expect: food, sets and exercises, or the voice test's mix. The assistant's default is commands. */
+  vocabulary?: 'meal' | 'gym' | 'test';
   /** Who is listening; 'screen' unless the voice assistant says otherwise. */
   owner?: VoiceOwner;
 }
@@ -200,6 +204,11 @@ export async function ensureMicPermission(): Promise<boolean> {
 export async function startVoice(cb: VoiceCallbacks, opts: VoiceOptions = {}): Promise<VoiceHandle | null> {
   const owner: VoiceOwner = opts.owner ?? 'screen';
   const mod = nativeModule;
+  const hints = opts.vocabulary === 'gym' ? gymHints : owner === 'assistant' || opts.vocabulary === 'test' ? commandHints :
+    opts.vocabulary === 'meal' ? foodHints : [];
+  const locale = language() || null;
+  const begin = () => mod!.startSpeechWithHints && hints.length
+    ? mod!.startSpeechWithHints(locale, hints) : mod!.startSpeech(locale);
   if (!mod || !voiceSupported()) {
     cb.onError('Voice typing is not available on this phone.', 'unavailable');
     return null;
@@ -292,7 +301,7 @@ export async function startVoice(cb: VoiceCallbacks, opts: VoiceOptions = {}): P
 
   nativeStarter = session;
   try {
-    await mod.startSpeech(null);
+    await begin();
   } catch (e) {
     if (!active) return null;
     teardown();
@@ -319,11 +328,13 @@ export async function startVoice(cb: VoiceCallbacks, opts: VoiceOptions = {}): P
       heardSomething = true;
       cb.onText(join(committed, text));
     }),
-    mod.addListener('onSpeechResult', ({ text }) => {
+    mod.addListener('onSpeechResult', ({ text, alternatives }) => {
       if (!active) return;
       if (text) {
         heardSomething = true;
-        committed = join(committed, text);
+        const sample = recognitionSample(text, hints.length ? alternatives : []);
+        cb.onSample?.(sample);
+        committed = join(committed, sample.chosen);
       }
       cb.onText(committed);
     }),
@@ -343,7 +354,7 @@ export async function startVoice(cb: VoiceCallbacks, opts: VoiceOptions = {}): P
         if (opts.single) return end();
         // A phrase finished: listen for the next one.
         nativeStarter = session;
-        mod.startSpeech(null).catch(() => end());
+        begin().catch(() => end());
         return;
       }
       if (error === NO_SPEECH || error === NO_MATCH) {

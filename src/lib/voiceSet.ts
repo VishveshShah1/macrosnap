@@ -110,6 +110,20 @@ function wordsToDigits(text: string): string {
   return out.join(' ');
 }
 
+/** "Reps", and what a recogniser writes for it right after a number. */
+const REP_WORDS = String.raw`(?:reps?|repetitions?|wraps?|raps?|rips?|rubs?|ribs?|rebs?|reaps?|wrecks|grips?)`;
+
+/**
+ * A count of reps written as the word it sounds like: "90 pounds for egg wraps" is 90 for 8 (a real one, 2026-12-26).
+ * Only same-sounding words, and only right before "reps", where nothing but a number can stand.
+ */
+export function repCountsHeard(text: string): string {
+  return text
+    .replace(new RegExp(String.raw`\b(?:eggs?|ate)\s+(?=${REP_WORDS}\b)`, 'gi'), '8 ')
+    .replace(new RegExp(String.raw`\bfor\s+too?\s+(?=${REP_WORDS}\b)`, 'gi'), 'for 2 ')
+    .replace(new RegExp(String.raw`\bwon\s+(?=${REP_WORDS}\b)`, 'gi'), '1 ');
+}
+
 function normalise(said: string, kind: ExerciseKind): string {
   let s = ` ${said.toLowerCase()} `
     .replace(/[’']/g, '')
@@ -117,6 +131,8 @@ function normalise(said: string, kind: ExerciseKind): string {
     .replace(/@/g, ' at ')
     .replace(/\+/g, ' plus ')
     .replace(/½/g, ' and a half ')
+    // "30 pounds" written as money. After "for" it is the reps ("225 for $5"), and the sign is only noise.
+    .replace(/(\b(?:for|by|x|times)\s*)?£\s*(\d+(?:\.\d+)?)/g, (_, before: string | undefined, n: string) => (before ? `${before}${n}` : `${n} pounds`))
     .replace(/\br\.?\s?p\.?\s?e\.?(?=\s|\d|$)/g, ' rpe ')
     // "80kg", "8x", "45s": split numbers from words.
     .replace(/(\d)([a-z])/g, '$1 $2')
@@ -129,7 +145,7 @@ function normalise(said: string, kind: ExerciseKind): string {
     kind === 'timed' ? ` ${parseInt(a, 10) * 60 + parseInt(b, 10)} seconds ` : ` ${a}${b} `,
   );
   s = s.replace(/[^a-z0-9.\s]/g, ' ').replace(/\.(?!\d)/g, ' ').replace(/\bhalf\s+(?:a\s+)?minute\b/g, '30 seconds');
-  s = wordsToDigits(s);
+  s = repCountsHeard(wordsToDigits(s));
   s = s
     .replace(/(\d+)\s+point\s+(\d+)/g, '$1.$2')
     .replace(/(\d+(?:\.\d+)?)\s*(minutes?|mins?)\s+and\s+a\s+half\b/g, (_, n: string) => `${parseFloat(n) + 0.5} minutes`)
@@ -192,7 +208,7 @@ export function parseSpokenSet(said: string, opts: { unit: WeightUnit; kind: Exe
   if (weight === null && bodyOnly) weight = 0;
 
   let reps: number | null = null;
-  const rk = take(/(\d+(?:\.\d+)?)\s*(?:reps?|repetitions?|wraps?|raps?|rips?)\b/);
+  const rk = take(new RegExp(String.raw`(\d+(?:\.\d+)?)\s*${REP_WORDS}\b`));
   if (rk) reps = parseFloat(rk[1]);
   if (reps === null) {
     const rc = take(/\b(?:for|x|times|by)\s+(\d+)(?![\d.])/);

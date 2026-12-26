@@ -74,6 +74,7 @@ const db = {
   getRoutineExercises: async () => [],
   getRoutines: async () => [],
   getRoutinesForDay: async () => [],
+  getRecentExerciseIds: async () => [],
   weekdayOf: () => 1,
 };
 const personal = { getPersonal: async () => ({}), suggestSplit: () => ({ days: [] }) };

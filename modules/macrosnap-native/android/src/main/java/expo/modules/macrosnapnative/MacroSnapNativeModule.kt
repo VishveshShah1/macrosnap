@@ -110,6 +110,10 @@ class MacroSnapNativeModule : Module() {
       startListening(language)
     }.runOnQueue(Queues.MAIN)
 
+    AsyncFunction("startSpeechWithHints") { language: String?, hints: List<String> ->
+      startListening(language, hints)
+    }.runOnQueue(Queues.MAIN)
+
     AsyncFunction("stopSpeech") {
       recognizer?.stopListening()
       Unit
@@ -195,7 +199,7 @@ class MacroSnapNativeModule : Module() {
 
   /* ------------------------------------------------------------ speech */
 
-  private fun startListening(language: String?) {
+  private fun startListening(language: String?, hints: List<String> = emptyList()) {
     val ctx = context
     if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
       throw MicPermissionException()
@@ -210,7 +214,10 @@ class MacroSnapNativeModule : Module() {
     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
       putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
       putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-      putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+      putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+      if (Build.VERSION.SDK_INT >= 33 && hints.isNotEmpty()) {
+        putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(hints))
+      }
       putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, ctx.packageName)
       if (!language.isNullOrBlank()) putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
       // Ask for a longer pause before it decides you have finished. Recognisers may ignore these;
@@ -278,8 +285,8 @@ class MacroSnapNativeModule : Module() {
 
     override fun onResults(results: Bundle?) {
       if (!current) return
-      val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-      sendEvent("onSpeechResult", mapOf("text" to text))
+      val choices = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+      sendEvent("onSpeechResult", mapOf("text" to choices.firstOrNull().orEmpty(), "alternatives" to choices.drop(1).take(4)))
       finish(owner)
     }
 

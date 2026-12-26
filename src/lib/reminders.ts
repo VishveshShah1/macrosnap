@@ -35,6 +35,18 @@ async function cancelReminders(): Promise<void> {
   );
 }
 
+/**
+ * Whether notifications are allowed right now, without asking: the voice assistant's test notification must never
+ * show the permission dialog (it would put the app in the background mid-conversation).
+ */
+export async function notificationsAllowed(): Promise<boolean> {
+  try {
+    return (await Notifications.getPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+
 /** Asks once; Android 13+ needs the POST_NOTIFICATIONS grant. */
 export async function ensurePermission(): Promise<boolean> {
   const current = await Notifications.getPermissionsAsync();

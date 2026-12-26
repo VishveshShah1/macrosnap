@@ -1234,6 +1234,16 @@ export async function getWorkoutForDay(day: string): Promise<ExerciseSession[]> 
  * The most recent previous day this exercise was trained. Shown while logging so
  * you know the number to beat without digging through history.
  */
+/** Exercises with a set since `sinceDay`, the most recently done first (what a half-heard name most likely means). */
+export async function getRecentExerciseIds(sinceDay: string, limit = 40): Promise<number[]> {
+  const db = await connect();
+  const rows = await db.getAllAsync<{ exercise_id: number }>(
+    'SELECT exercise_id FROM workout_sets WHERE day >= ? GROUP BY exercise_id ORDER BY MAX(timestamp) DESC LIMIT ?',
+    [sinceDay, limit],
+  );
+  return rows.map((r) => r.exercise_id);
+}
+
 export async function getLastSessionFor(
   exerciseId: number,
   beforeDay: string,
@@ -1579,6 +1589,24 @@ export async function getCardioCaloriesForDay(day: string): Promise<number> {
 export async function deleteCardioEntry(id: number): Promise<boolean> {
   const db = await connect();
   const r = await db.runAsync('DELETE FROM cardio_entries WHERE id = ?', [id]);
+  return r.changes > 0;
+}
+
+/** One cardio session by id, or null: a voice delete re-reads it before deleting and keeps it for its Undo. */
+export async function getCardioEntry(id: number): Promise<CardioEntry | null> {
+  const db = await connect();
+  const row = await db.getFirstAsync<never>('SELECT * FROM cardio_entries WHERE id = ?', [id]);
+  return row ? toCardio(row as unknown as Parameters<typeof toCardio>[0]) : null;
+}
+
+/** A voice delete's Undo: the exact session back with its id (original timestamp, every measure); false when that id exists. */
+export async function restoreCardioEntry(e: CardioEntry): Promise<boolean> {
+  const db = await connect();
+  const r = await db.runAsync(
+    `INSERT INTO cardio_entries (id, exercise_id, day, timestamp, minutes, distance_km, level, calories, floors, feet)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM cardio_entries WHERE id = ?)`,
+    [e.id, e.exerciseId, e.day, e.timestamp, e.minutes, e.distanceKm, e.level, e.calories, e.floors, e.feet, e.id],
+  );
   return r.changes > 0;
 }
 

@@ -8,6 +8,7 @@ import { MicButton, useVoiceInput, VoiceStatus } from '@/components/mic-button';
 import { useDayTargets } from '@/hooks/use-day-targets';
 import { scanMenu, suggestMeals, type MenuDish } from '@/lib/aiFeatures';
 import { askCoach, buildContext, clearCoachHistory, getCoachHistory, suggestionOptions, type CoachMessage, type OptionSource } from '@/lib/coach';
+import { useDataVersion } from '@/lib/dataVersion';
 import { dayKey, guessCategory } from '@/lib/day';
 import { getDayLog } from '@/lib/db';
 import { prepareForVision } from '@/lib/image';
@@ -88,9 +89,22 @@ function ChatTab({ profile, targets }: Props) {
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ScrollView>(null);
 
+  // Bumped by the voice assistant after it changes data, so a voice "clear the coach chat" (or its Undo) shows here
+  // under the sheet. Not while a question typed here is on its way: the reload would drop it from the screen, and the
+  // answer brings the saved chat back anyway (then busy turns false and this reads it once more).
+  const dataVersion = useDataVersion();
   useEffect(() => {
-    getCoachHistory().then(setMessages);
-  }, []);
+    // Never true: the React Compiler keeps only deps a callback reads, and a voice change must reload this.
+    if (dataVersion < 0) return;
+    if (busy) return;
+    let cancelled = false;
+    void getCoachHistory().then((saved) => {
+      if (!cancelled) setMessages(saved);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [dataVersion, busy]);
 
   const send = async (text: string) => {
     if (!text.trim() || busy) return;

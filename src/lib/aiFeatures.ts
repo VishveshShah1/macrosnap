@@ -1,3 +1,4 @@
+import { changeOil, oilRequest, parseIndianMeal } from './indianFood';
 import { getPersonal, personalContext } from './personal';
 import { abortError, structured, type AiPart } from './ai';
 import { guardAnalysis, type Warning } from './guards';
@@ -39,6 +40,12 @@ export interface DescribedMeal {
  * 'AbortError', also when it was cancelled while the answer was being matched. The Describe panel passes none.
  */
 export async function describeMeal(text: string, opts: { signal?: AbortSignal } = {}): Promise<DescribedMeal> {
+  if (opts.signal?.aborted) throw abortError();
+  const local = parseIndianMeal(text);
+  if (local) return guardAnalysis({
+    dish_name: local.map(i => i.name).join(' + '), confidence: null, items: local,
+    notes: 'Based on home recipes. Check serving sizes and cooking fat before saving.',
+  });
   const raw = await structured({
     system: DESCRIBE_PROMPT + ITEM_RULES,
     parts: [{ type: 'text', text: `What I ate: ${text.trim()}` }],
@@ -75,10 +82,18 @@ export async function fixAnalysis(input: {
   photoBase64?: string;
   signal?: AbortSignal;
 }): Promise<{ result: AnalysisResult; warnings: Warning[] }> {
+  if (input.signal?.aborted) throw abortError();
+  const oilOnly = oilRequest(input.correction);
+  if (oilOnly && input.items.filter(i => i.indian?.level).length === 1) {
+    return guardAnalysis({ dish_name: input.title, confidence: null,
+      items: input.items.map(i => changeOil(i, oilOnly)),
+      notes: 'Updated the cooking fat for the dish.' });
+  }
   const previous = {
     dish_name: input.title,
     items: input.items.map((i) => ({
       name: i.name,
+      oil_level: i.indian?.level,
       estimated_grams: Math.round(i.estimated_grams),
       calories: Math.round(i.calories),
       protein_g: Math.round(i.protein_g * 10) / 10,
@@ -106,7 +121,7 @@ ${FIX_INSTRUCTIONS}`,
     toolDescription: 'Record the corrected nutrition breakdown of the whole meal.',
     signal: input.signal,
   });
-  const { result, warnings } = guardAnalysis(normaliseResult(raw));
+  const { result, warnings } = guardAnalysis(normaliseResult(raw, input.items));
   // Meals described in words take their numbers from USDA, so corrections do too.
   if (described && input.items.some((i) => i.macrosFromUsda)) {
     const items = await matchDescribedItems(result.items);

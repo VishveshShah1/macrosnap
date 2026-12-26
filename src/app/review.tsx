@@ -14,6 +14,9 @@ import { dietQualityWarnings, type Warning } from '@/lib/guards';
 import { scaleItem, sumItems } from '@/lib/nutrition';
 import { attachFood, detachFood, resolveWithIndex, withDatabaseMacros } from '@/lib/microMatch';
 import { loadNutrientDb, type DbFood } from '@/lib/nutrientDb';
+import { OilChoice } from '@/components/oil-choice';
+import { changeOil, recipeById, recipeFood } from '@/lib/indianFood';
+import type { OilLevel } from '@/data/indianDishes';
 import { MicroMatch } from '@/components/micro-match';
 import { MicButton, useVoiceInput, VoiceStatus } from '@/components/mic-button';
 import { fixAnalysis } from '@/lib/aiFeatures';
@@ -41,7 +44,7 @@ function makeRows(items: FoodItem[]): Row[] {
     uid: `row-${uidCounter++}`,
     item,
     baseline: item,
-    gramsText: String(Math.round(item.estimated_grams)),
+    gramsText: String(item.indian ? item.estimated_grams : Math.round(item.estimated_grams)),
   }));
 }
 
@@ -72,7 +75,7 @@ export default function ReviewScreen() {
   const [fixText, setFixText] = useState('');
   const [fixing, setFixing] = useState(false);
   const [fixNote, setFixNote] = useState<{ text: string; error?: boolean } | null>(null);
-  const fixVoice = useVoiceInput(fixText, setFixText);
+  const fixVoice = useVoiceInput(fixText, setFixText, undefined, true);
   const canFix = !isEditing && pending?.source === 'ai';
 
   // Editing an existing entry reuses this whole screen rather than a second one.
@@ -157,6 +160,12 @@ export default function ReviewScreen() {
         if (!Number.isFinite(grams) || !row.baseline.estimated_grams) {
           return { ...row, gramsText: raw };
         }
+        const meta = row.baseline.indian;
+        const recipe = meta && recipeById.get(meta.id);
+        if (recipe && meta) {
+          const item = { ...recipeFood(recipe, grams, meta.level, true), name: row.item.name };
+          return { ...row, gramsText: raw, item };
+        }
         const factor = grams / row.baseline.estimated_grams;
         // scaleItem rescales micronutrients too; they used to stay at the
         // original portion while the macros moved.
@@ -167,6 +176,14 @@ export default function ReviewScreen() {
         };
       }),
     );
+  };
+
+  const setOil = (uid: string, level: OilLevel) => {
+    setRows(prev => prev.map(row => {
+      if (row.uid !== uid || !row.item.indian) return row;
+      const item = changeOil(row.item, level);
+      return { ...row, item, baseline: item, gramsText: String(item.estimated_grams) };
+    }));
   };
 
   const setName = (uid: string, name: string) => {
@@ -381,7 +398,9 @@ export default function ReviewScreen() {
                     potassium {Math.round(item.potassium_mg ?? 0)}mg
                   </Text>
                 ) : null}
-                <MicroMatch item={item} onPick={(food) => pickMatch(uid, food)} onClear={() => clearMatch(uid)} />
+                {item.indian ? <Text style={{ color: t.textDim, fontSize: 12, marginTop: 5 }}>
+                  USDA recipe estimate
+                </Text> : <MicroMatch item={item} onPick={(food) => pickMatch(uid, food)} onClear={() => clearMatch(uid)} />}
               </View>
 
               <View style={[styles.gramsBox, { backgroundColor: t.cardAlt, borderColor: t.border }]}>
@@ -401,6 +420,17 @@ export default function ReviewScreen() {
                 <Ionicons name="trash-outline" size={16} color={t.textFaint} />
               </Pressable>
             </Row>
+            {item.indian?.level ? (
+              <View style={{ marginTop: SPACE.md }}>
+                <Muted>Cooking fat · {item.indian.weighed ? 'keeps the weight fixed' : 'keeps the base serving fixed'}</Muted>
+                <OilChoice level={item.indian.level} choose={level => setOil(uid, level)} />
+              </View>
+            ) : null}
+            {item.indian && recipeById.get(item.indian.id)?.estimated ? (
+              <Text style={{ color: t.textDim, fontSize: 12, lineHeight: 17, marginTop: SPACE.sm }}>
+                {recipeById.get(item.indian.id)?.estimated}
+              </Text>
+            ) : null}
           </Card>
         ))}
       </View>

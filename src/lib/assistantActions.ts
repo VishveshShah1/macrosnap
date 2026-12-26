@@ -2,8 +2,10 @@ import { Platform } from 'react-native';
 import {
   APP_ROUTES,
   CONTROLLER_ACTION_TYPES,
+  EXPORT_DAYS,
   GYM_ACTION_TYPES,
   SCREENS,
+  exportHref,
   screenHref,
   type ActionEnv,
   type ActionOutcome,
@@ -51,10 +53,10 @@ import {
   toMmol,
 } from './assistantLogic';
 import { plannerModule } from './assistant';
-import { executeGymAction, prepareGym } from './gymActions';
+import { executeGymAction, exerciseHeard, prepareGym } from './gymActions';
 import { describeMeal, fixAnalysis, suggestMeals, type DescribedMeal } from './aiFeatures';
 import { fillEmptyDays } from './weekPlanFill';
-import { askCoach, buildContext, suggestionOptions, type CoachMessage } from './coach';
+import { askCoach, buildContext, clearCoachHistory, getCoachHistory, restoreCoachHistory, suggestionOptions, type CoachMessage } from './coach';
 import {
   addMeal,
   addWater,
@@ -64,6 +66,7 @@ import {
   getLatestMeal,
   getMealById,
   getMealsForDay,
+  getMealsInRange,
   getRecipes,
   getSavedMeals,
   getWater,
@@ -96,6 +99,7 @@ import {
   type Fast,
   type FastProtocol,
 } from './fasting';
+import { oilRequest, recipeNamed } from './indianFood';
 import { ALL_LIBRARY_ITEMS, libraryItemToFood, type LibraryItem } from './foodLibrary';
 import { MGDL_PER_MMOL, formatGlucose, getGlucoseSettings, statusOf, tagLabel, type GlucoseSettings } from './glucose';
 import {
@@ -139,7 +143,7 @@ import {
   type ShoppingItem,
 } from './planner';
 import { availability as hcAvailability, getHcPrefs, sync as hcSync } from './healthConnect';
-import { ensurePermission, remindersSupported, rescheduleAll } from './reminders';
+import { ensurePermission, notificationsAllowed, remindersSupported, rescheduleAll, sendTest } from './reminders';
 import { getReminderPrefs, saveReminderPrefs, type Reminder, type ReminderPrefs } from './remindersCore';
 import { APPEARANCE_KEY, getHeightUnit } from './settings';
 import {
@@ -357,6 +361,26 @@ export const ACTION_TEXT = {
   hcUnavailable: "Health Connect isn't available on this phone.",
   hcNotConnected: "Health Connect isn't connected yet. Connect it in Settings first, then ask me again.",
   hcSynced: 'Synced Health Connect.',
+  // Batch 3 (docs/voice/BATCH3.md, writer A). The spec's supplement line said "log it", a yes phrase, so it is reworded.
+  copySupplement: "That's a supplement. Log supplements by name, like log my creatine.",
+  massHow: 'Say how much, like 200 grams or 2 servings.',
+  massMenu: 'Menu items go by servings, like 2 servings.',
+  massNoWeights: "That one doesn't have weights saved, so say servings, like 2 servings.",
+  massTooMuch: "That's more than 20 servings. Say the amount again, like 200 grams.",
+  massTooLittle: "That's less than a twentieth of a serving. Say the amount again, like 200 grams.",
+  servingsHow: 'Say how many servings, like 2 servings.',
+  mealChanged: 'That meal changed since I asked, so I left it.',
+  removeWhich: 'Say which food to take out, and from which meal.',
+  moveWhere: 'Say the food and where it goes, like the coffee to snacks.',
+  testWeb: "Notifications can't be sent from the web app.",
+  testOff: 'Notifications are off for MacroSnap. Turn them on in Reminders.',
+  testSent: 'A test notification is on its way.',
+  coachChatEmpty: 'The coach chat is already empty.',
+  coachCleared: 'Cleared the coach chat.',
+  // Never the corner's words: "right" is a yes word, and "Undone: …" reuses the chip's title.
+  bubbleWhich: 'Say which corner, like top left.',
+  bubbleMoved: 'Moved the AI bubble.',
+  bubbleThere: 'The AI bubble is already in that corner.',
 } as const;
 
 /** The menu panel's card note (menus-panel.tsx), so a menu item reads the same on the voice card and the review card. */
@@ -641,7 +665,9 @@ export async function fixPendingFood(
   if (!fix) return ask(ACTION_TEXT.fixWhat);
   // Like the review card (canFix only for AI estimates): an AI re-estimate of a menu item would replace published
   // numbers with a guess.
-  if (p.source !== 'ai') return { ok: false, say: ACTION_TEXT.menuFix };
+  const localOil = oilRequest(fix)
+    && p.analysis.items.filter(item => item.indian?.level).length === 1;
+  if (p.source !== 'ai' && !localOil) return { ok: false, say: ACTION_TEXT.menuFix };
   const a = p.analysis;
   const signal = isAbortSignal(turn) ? turn : (turn?.signal ?? undefined);
   let fixed: { result: typeof a; warnings: Warning[] };
@@ -908,7 +934,8 @@ async function resolveFood(a: PlannedAction, mode: 'log' | 'plan'): Promise<{ re
   }
   if (!a.name) return { outcome: ask(ACTION_TEXT.whichFood) };
   // One ranking over all three lists, so an exact saved-meal name beats a near menu item and vice versa.
-  const m = bestMatch(a.name, refs, (r) => r.label);
+  const dish = recipeNamed(a.name);
+  const m = bestMatch(a.name, refs, (r) => r.kind === 'lib' && dish && r.item.recipe === dish ? a.name! : r.label);
   if (m.clear && m.best) return { ref: m.best };
   if (m.candidates.length) return { outcome: ask(whichOne(m.candidates.map((c) => c.item.label))) };
   return { outcome: { ok: false, say: `I can't find ${speakableName(a.name, 'that')} in your saved meals, recipes or menus.` } };
@@ -950,10 +977,73 @@ async function logRecent(item: FoodItem, n: number, day: string, meal: MealCateg
   };
 }
 
+/** Units log_saved converts as a weight (normalisePlan keeps one only when it was said with its number). */
+const MASS_UNITS: readonly ActionUnit[] = ['g', 'kg', 'lb', 'oz'];
+
+/** The grams on a list of foods (a saved meal's serving, a recipe's whole dish); items without a weight add nothing. */
+const gramsIn = (items: readonly FoodItem[]) => items.reduce((s, it) => s + (it.estimated_grams > 0 ? it.estimated_grams : 0), 0);
+
+/**
+ * log_saved with a weight ("200 grams of my overnight oats", batch 3): the servings it comes to, from the weights saved
+ * with the food, between a twentieth of a serving and 20 (rounded to 2 decimals for the check and the labels). Every
+ * item is scaled with scaleItem by grams ÷ one serving's grams, unrounded, so what is logged weighs what they said; the
+ * labels are logSaved's for that many servings. Read back with the grams, with Undo.
+ */
+async function logByMass(ref: FoodRef, a: PlannedAction, env: ActionEnv): Promise<ActionOutcome> {
+  // Menu items go by servings only.
+  if (ref.kind === 'lib') return { ok: false, say: ACTION_TEXT.massMenu };
+  const grams = toGrams(a.amount, a.unit);
+  if (grams === null) return ask(ACTION_TEXT.massHow);
+  const perServing =
+    ref.kind === 'saved'
+      ? gramsIn(ref.meal.items)
+      : ref.kind === 'recipe'
+        ? gramsIn(ref.recipe.items) / (ref.recipe.servings > 0 ? ref.recipe.servings : 1)
+        : ref.item.estimated_grams;
+  if (!(perServing > 0)) return { ok: false, say: ACTION_TEXT.massNoWeights };
+  const servings = Math.round((grams / perServing) * 100) / 100;
+  if (servings > 20) return ask(ACTION_TEXT.massTooMuch);
+  if (servings < 0.05) return ask(ACTION_TEXT.massTooLittle);
+  const when = pickDay(a.day, { ahead: 30 });
+  if ('error' in when) return when.error;
+  const day = when.day;
+  const meal: MealCategory = a.meal ?? guessCategory();
+  const factor = grams / perServing;
+  let title: string;
+  let items: FoodItem[];
+  let id: number;
+  if (ref.kind === 'recipe') {
+    // The Recipes panel's log (scaleRecipe's scaling, from the whole dish) and its title for that many servings.
+    items = ref.recipe.items.map((it) => scaleItem(it, grams / gramsIn(ref.recipe.items)));
+    title = servings === 1 ? ref.recipe.name : `${ref.recipe.name} (${fmt(servings, 2)} servings)`;
+    id = await addMeal({ category: meal, title, items, source: 'manual', photoUri: null, confidence: null, timestamp: timestampForDay(day) });
+  } else if (ref.kind === 'saved') {
+    // logSaved's names for other than 1 serving ("0.83 × Oats"), which edit_meal servings reads the servings back from.
+    items = ref.meal.items.map((it) => (servings === 1 ? scaleItem(it, factor) : { ...scaleItem(it, factor), name: `${fmt(servings, 2)} × ${it.name}` }));
+    title = ref.meal.name;
+    id = await logFoods(day, meal, title, items);
+  } else {
+    // A recent food: the grams carry the amount, the name stays.
+    items = [scaleItem(ref.item, factor)];
+    title = ref.item.name;
+    id = await logFoods(day, meal, title, items);
+  }
+  env.createdThisTurn?.add(`meal:${id}`);
+  const kcal = Math.round(sumItems(items).calories);
+  return {
+    ok: true,
+    changed: true,
+    say: `Logged ${Math.round(gramsIn(items))} grams of ${speakableName(ref.label, 'it')} to ${MEAL_WORD[meal]}${dayTail(day)}, ${kcal} calories.`,
+    chip: loggedChip(title, kcal, meal, day, id),
+  };
+}
+
 async function logSaved(a: PlannedAction, env: ActionEnv): Promise<ActionOutcome> {
   const res = await resolveFood(a, 'log');
   if ('outcome' in res) return res.outcome;
   const ref = res.ref;
+  // A weight (batch 3) instead of servings: converted in code, never guessed.
+  if (a.unit !== null && MASS_UNITS.includes(a.unit)) return logByMass(ref, a, env);
   const n = servingsOf(a, 20);
   if (n === null) return ask(ACTION_TEXT.servings);
   const when = pickDay(a.day, { ahead: 30 });
@@ -965,7 +1055,7 @@ async function logSaved(a: PlannedAction, env: ActionEnv): Promise<ActionOutcome
     // Menu items wait on a card like the Add screen's (it sends every library item through the review card).
     const food = libraryItemToFood(ref.item, n);
     const title = n === 1 ? ref.item.name : `${n} × ${ref.item.name}`;
-    const notes = ref.item.estimated ? `${MENU_NOTE} ${ESTIMATED_NOTE}` : MENU_NOTE;
+    const notes = ref.item.recipe ? 'Home recipe estimate. Check portions and oil on the full card.' : ref.item.estimated ? `${MENU_NOTE} ${ESTIMATED_NOTE}` : MENU_NOTE;
     const card: PendingFood = {
       kind: 'food',
       id: newId('food'),
@@ -1507,6 +1597,8 @@ async function healthSyncAction(): Promise<ActionOutcome> {
 }
 
 async function copyMealsAction(a: PlannedAction, env: ActionEnv): Promise<ActionOutcome> {
+  // One earlier entry (batch 3): a listed meal- id, or its title. Without either, a whole day or slot as before.
+  if (a.targetId?.startsWith('meal-') || a.name) return copyOneMeal(a, env);
   const today = dayKey();
   const from = resolveDay(a.fromDay, today, 'past');
   if (!from) return ask(ACTION_TEXT.copyFrom);
@@ -1532,6 +1624,67 @@ async function copyMealsAction(a: PlannedAction, env: ActionEnv): Promise<Action
         for (const id of ids) await deleteMeal(id);
       },
     }),
+  };
+}
+
+/** How many days back a title is looked for when they name no day ("the chicken bowl again"): today and 13 before. */
+const COPY_LOOKBACK_DAYS = 14;
+
+/**
+ * "Log yesterday's chicken bowl again" (batch 3): one logged entry, written again at once with exactly its foods (the
+ * stored FoodItems, so micros, microSource, usda_query and usda_parts come along and nothing is rebuilt), its title,
+ * source and confidence; never its photo. It goes in the slot they said, else its own, on the day they said, else
+ * today. Read back with Undo, which deletes the copy only.
+ */
+async function copyOneMeal(a: PlannedAction, env: ActionEnv): Promise<ActionOutcome> {
+  const today = dayKey();
+  let entry: MealEntry | null;
+  if (a.targetId?.startsWith('meal-')) {
+    const mealId = idNumber(a.targetId, 'meal-');
+    entry = mealId !== null ? await getMealById(mealId) : null;
+    if (!entry) return { ok: false, say: ACTION_TEXT.alreadyGone };
+  } else {
+    const name = a.name ?? '';
+    let pool: MealEntry[];
+    let span: string;
+    if (a.fromDay) {
+      const from = resolveDay(a.fromDay, today, 'past');
+      if (!from) return ask(ACTION_TEXT.whichDay);
+      pool = await getMealsForDay(from);
+      span = onDay(from);
+    } else {
+      pool = await getMealsInRange(addDays(today, -(COPY_LOOKBACK_DAYS - 1)), today);
+      span = 'in the last 2 weeks';
+    }
+    // Newest first: a title logged every day is matched among its latest entries (bestMatch keeps five), and
+    // mealByTitle takes the latest of one title logged more than once. Supplement entries stay in the pool so naming
+    // one gets the supplement answer below rather than "I can't find it".
+    const r = mealByTitle(name, [...pool].reverse());
+    if (!r) return { ok: false, say: `I can't find ${speakableName(name, 'that')} logged ${span}.` };
+    if (!('entry' in r)) return ask(whichOne(r.candidates.map((c) => c.title)));
+    entry = r.entry;
+  }
+  if (isSupplementEntry(entry)) return { ok: false, say: ACTION_TEXT.copySupplement };
+  const to = pickDay(a.day, { prefer: 'future', ahead: 30 });
+  if ('error' in to) return to.error;
+  const meal: MealCategory = a.meal ?? entry.category;
+  const items: FoodItem[] = JSON.parse(JSON.stringify(entry.items));
+  const id = await addMeal({
+    category: meal,
+    title: entry.title,
+    items,
+    photoUri: null,
+    source: entry.source,
+    confidence: entry.confidence,
+    timestamp: timestampForDay(to.day),
+  });
+  env.createdThisTurn?.add(`meal:${id}`);
+  const kcal = Math.round(sumItems(items).calories);
+  return {
+    ok: true,
+    changed: true,
+    say: `Logged ${speakableName(entry.title, 'that meal')} again for ${MEAL_WORD[meal]} ${onDay(to.day)}, ${kcal} calories.`,
+    chip: loggedChip(entry.title, kcal, meal, to.day, id),
   };
 }
 
@@ -2115,25 +2268,97 @@ async function findEditEntry(a: PlannedAction, env: ActionEnv): Promise<{ meal: 
   return { outcome: { ok: false, say: `I can't find ${speakableName(q, 'that')} in a meal logged ${onDay(days[0])}.` } };
 }
 
-/** The food in a meal whose amount changes: the one named, or the only one. Otherwise a statement asking for both. */
-function editItemIndex(text: string | null, meal: MealEntry): { index: number } | { outcome: ActionOutcome } {
+/**
+ * The food in a meal an edit is about: the one named, or the only one. Otherwise a statement asking for it again
+ * (`choice`: the grams edit asks for the food with its new amount; remove_item and move_item ask in their own words).
+ */
+function editItemIndex(
+  text: string | null,
+  meal: MealEntry,
+  choice: (names: readonly string[], title: string) => string = editFoodChoice,
+): { index: number } | { outcome: ActionOutcome } {
   const rows = meal.items.map((item, index) => ({ item, index }));
   if (text) {
     const m = bestMatch(text, rows, (r) => r.item.name);
     if (m.clear && m.best) return { index: m.best.index };
-    if (m.candidates.length) return { outcome: { ok: false, say: editFoodChoice(m.candidates.map((c) => c.item.item.name), meal.title) } };
+    if (m.candidates.length) return { outcome: { ok: false, say: choice(m.candidates.map((c) => c.item.item.name), meal.title) } };
     return { outcome: { ok: false, say: `I can't find ${speakableName(text, 'that')} in ${speakableName(meal.title, 'that meal')}.` } };
   }
   if (rows.length === 1) return { index: 0 };
-  return { outcome: { ok: false, say: editFoodChoice(meal.items.map((i) => i.name), meal.title) } };
+  return { outcome: { ok: false, say: choice(meal.items.map((i) => i.name), meal.title) } };
+}
+
+/** remove_item's "which food": a statement asking for the whole thing again (a bare "the toast" names no meal). */
+export function removeFoodChoice(names: readonly string[], title: string): string {
+  const list = speakableNames(names);
+  if (!list.length) return ACTION_TEXT.removeWhich;
+  const T = speakableName(title, 'that meal');
+  return `That could be ${listWords(list, 'or')} in ${T}. Say which one to take out, like take ${list[0]} out of ${T}.`;
+}
+
+/** move_item's "which food": a statement asking for the food and where it goes together. */
+export function moveFoodChoice(names: readonly string[], title: string): string {
+  const list = speakableNames(names);
+  if (!list.length) return ACTION_TEXT.moveWhere;
+  return `That could be ${listWords(list, 'or')} in ${speakableName(title, 'that meal')}. Say which one and where it goes, like move ${list[0]} to snacks.`;
+}
+
+/** Where edit_meal puts a meal (or move_item one food): the slot, day and time said, each defaulting to the entry's own. */
+interface MealPlace {
+  category: MealCategory;
+  day: string;
+  ts: number;
+  slotChanged: boolean;
+  dayChanged: boolean;
+  timeChanged: boolean;
+}
+
+/** The place said for a logged entry: a new day keeps its clock (as the WhenPicker's day arrows do); a time sets it. */
+function mealPlace(a: PlannedAction, snap: MealEntry): MealPlace | { error: ActionOutcome } {
+  const category: MealCategory = a.meal ?? snap.category;
+  let day = snap.day;
+  let ts = snap.timestamp;
+  if (a.day) {
+    const when = pickDay(a.day, { ahead: 30 });
+    if ('error' in when) return { error: when.error };
+    if (when.day !== snap.day) {
+      day = when.day;
+      const was = new Date(snap.timestamp);
+      const [y, m, d] = day.split('-').map(Number);
+      ts = new Date(y, m - 1, d, was.getHours(), was.getMinutes(), was.getSeconds(), was.getMilliseconds()).getTime();
+    }
+  }
+  let timeChanged = false;
+  if (a.time !== null) {
+    const minutes = parseClock(a.time);
+    if (minutes === null) return { error: ask(ACTION_TEXT.whatTime) };
+    if (minutes !== minuteOf(snap.timestamp)) {
+      const [y, m, d] = day.split('-').map(Number);
+      ts = new Date(y, m - 1, d, Math.floor(minutes / 60), minutes % 60, 0, 0).getTime();
+      timeChanged = true;
+    }
+  }
+  return { category, day, ts, slotChanged: category !== snap.category, dayChanged: day !== snap.day, timeChanged };
+}
+
+/** "to dinner tomorrow at 7 pm", "to tomorrow", "to 7 pm": where a move put it, for the read-back. */
+function movedTo(p: MealPlace): string {
+  const clock = clockOf(p.ts);
+  const at = p.timeChanged ? ` at ${clock}` : '';
+  if (p.slotChanged) return `to ${MEAL_WORD[p.category]}${p.dayChanged ? ` ${onDay(p.day)}` : ''}${at}`;
+  return p.dayChanged ? `to ${dayWord(p.day)}${at}` : `to ${clock}`;
 }
 
 /**
  * Change a logged meal at once (BATCH1.md 4.2): one food's grams (scaled exactly like the review card's gram field), its
  * slot, its day (the clock kept, as the WhenPicker's day arrows do) or its time. The title never changes. Read back with
- * Undo, which writes the exact snapshot back while the meal is still as this left it.
+ * Undo, which writes the exact snapshot back while the meal is still as this left it. Options (batch 3): servings,
+ * remove_item (asks first) and move_item.
  */
 async function editMealAction(a: PlannedAction, env: ActionEnv): Promise<ActionOutcome> {
+  if (a.option === 'servings') return editServingsAction(a, env);
+  if (a.option === 'remove_item') return removeItemAction(a, env);
+  if (a.option === 'move_item') return moveItemAction(a, env);
   const found = await findEditEntry(a, env);
   if ('outcome' in found) return found.outcome;
   if (isSupplementEntry(found.meal)) return { ok: false, say: ACTION_TEXT.editSupplement };
@@ -2159,31 +2384,9 @@ async function editMealAction(a: PlannedAction, env: ActionEnv): Promise<ActionO
     }
   }
 
-  const category: MealCategory = a.meal ?? snap.category;
-  let newDay = snap.day;
-  let ts = snap.timestamp;
-  if (a.day) {
-    const when = pickDay(a.day, { ahead: 30 });
-    if ('error' in when) return when.error;
-    if (when.day !== snap.day) {
-      newDay = when.day;
-      const was = new Date(snap.timestamp);
-      const [y, m, d] = newDay.split('-').map(Number);
-      ts = new Date(y, m - 1, d, was.getHours(), was.getMinutes(), was.getSeconds(), was.getMilliseconds()).getTime();
-    }
-  }
-  let timeChanged = false;
-  if (a.time !== null) {
-    const minutes = parseClock(a.time);
-    if (minutes === null) return ask(ACTION_TEXT.whatTime);
-    if (minutes !== minuteOf(snap.timestamp)) {
-      const [y, m, d] = newDay.split('-').map(Number);
-      ts = new Date(y, m - 1, d, Math.floor(minutes / 60), minutes % 60, 0, 0).getTime();
-      timeChanged = true;
-    }
-  }
-  const dayChanged = newDay !== snap.day;
-  const slotChanged = category !== snap.category;
+  const place = mealPlace(a, snap);
+  if ('error' in place) return place.error;
+  const { category, day: newDay, ts, slotChanged, dayChanged, timeChanged } = place;
   if (!grams && !slotChanged && !dayChanged && !timeChanged) return { ok: false, say: `That's how ${T} is logged already.` };
 
   // The review card's save; then the stored form, which the Undo compares against (ensureMicros may rewrite items).
@@ -2193,12 +2396,7 @@ async function editMealAction(a: PlannedAction, env: ActionEnv): Promise<ActionO
 
   const kcal = Math.round(after.totals.calories);
   const clock = clockOf(ts);
-  const at = timeChanged ? ` at ${clock}` : '';
-  const where = slotChanged
-    ? `to ${MEAL_WORD[category]}${dayChanged ? ` ${onDay(newDay)}` : ''}${at}`
-    : dayChanged
-      ? `to ${dayWord(newDay)}${at}`
-      : `to ${clock}`;
+  const where = movedTo(place);
   const moved = slotChanged || dayChanged || timeChanged;
   let say: string;
   if (grams) {
@@ -2226,6 +2424,235 @@ async function editMealAction(a: PlannedAction, env: ActionEnv): Promise<ActionO
         // Edited, moved or deleted since: left alone.
         if (!cur || !sameMeal(cur, after)) return false;
         // A raw write of the snapshot (no ensureMicros, no recomputed totals); false if the row is gone.
+        return restoreMealFields(snap);
+      },
+    }),
+  };
+}
+
+/** logSaved's labels at other than 1 serving: a recipe's title "Chili (1.5 servings)", a saved meal's items "1.5 × Toast". */
+const SERVINGS_SUFFIX = /\s*\((\d+(?:\.\d+)?) servings?\)$/i;
+const SERVINGS_PREFIX = /^(\d+(?:\.\d+)?) × /;
+
+/** The servings a logged entry holds (edit_meal servings' "current servings"). */
+interface HeldServings {
+  k: number;
+  /** The saved meal's or recipe's name it was logged from, or the food a "2 × Oats" title names; null when that can't
+   *  be told (k is then 1). */
+  base: string | null;
+  kind: 'saved' | 'recipe' | 'title' | null;
+  /** Its labels are logSaved's for k servings, so they are written again for the new servings. */
+  labelled: boolean;
+}
+
+/**
+ * BATCH3.md's rule: a saved meal or recipe named as the entry's title (trimmed, any case; a recipe's servings suffix
+ * off) whose per-serving grams times k come within 3% of the entry's grams, for k a multiple of 0.25 or the servings
+ * its labels name (a weight logged by log_saved, like 0.83); else the count its own labels name (a recipe's suffix, the
+ * items' "n × ", a "2 × Oats" title), when nothing confirms them any more; otherwise 1.
+ */
+function heldServings(entry: MealEntry, saved: readonly SavedMeal[], recipes: readonly Recipe[]): HeldServings {
+  const total = gramsIn(entry.items);
+  const key = (s: string) => s.trim().toLowerCase();
+  const fits = (k: number, per: number) => k > 0 && Math.abs(total - k * per) <= 0.03 * k * per;
+  const grid = (per: number) => {
+    const k = Math.round((total / per) * 4) / 4;
+    return k >= 0.25 && fits(k, per) ? k : null;
+  };
+  const title = entry.title.trim();
+  const meal = saved.find((s) => key(s.name) === key(title));
+  const mealPer = meal ? gramsIn(meal.items) : 0;
+  if (meal && mealPer > 0) {
+    const nums = entry.items.map((it) => SERVINGS_PREFIX.exec(it.name)?.[1] ?? null);
+    const first = nums[0] ?? null;
+    const named = first !== null && nums.every((x) => x !== null && Number(x) === Number(first)) ? Number(first) : null;
+    const k = named !== null && fits(named, mealPer) ? named : grid(mealPer);
+    if (k !== null) return { k, base: meal.name, kind: 'saved', labelled: named !== null ? named === k : k === 1 && nums.every((x) => x === null) };
+  }
+  const suffix = SERVINGS_SUFFIX.exec(title);
+  const base = suffix ? title.slice(0, suffix.index) : title;
+  const recipe = recipes.find((r) => key(r.name) === key(base));
+  const recipePer = recipe ? gramsIn(recipe.items) / (recipe.servings > 0 ? recipe.servings : 1) : 0;
+  if (recipe && recipePer > 0) {
+    const named = suffix ? Number(suffix[1]) : null;
+    const k = named !== null && fits(named, recipePer) ? named : grid(recipePer);
+    if (k !== null) return { k, base: recipe.name, kind: 'recipe', labelled: named !== null ? named === k : k === 1 };
+  }
+  // logSaved's labels whose saved meal or recipe can't confirm them any more (deleted, renamed or edited since): the
+  // labels still say what the entry holds. A recipe's title suffix, then the same "n × " on every item's name.
+  if (suffix && Number(suffix[1]) > 0) {
+    return { k: Number(suffix[1]), base: base.trim() || null, kind: 'recipe', labelled: true };
+  }
+  const counts = entry.items.map((it) => SERVINGS_PREFIX.exec(it.name)?.[1] ?? null);
+  const each = counts[0] ?? null;
+  if (each !== null && Number(each) > 0 && counts.every((x) => x !== null && Number(x) === Number(each))) {
+    return { k: Number(each), base: title || null, kind: 'saved', labelled: true };
+  }
+  // A recent food or a menu item logged at n servings: "2 × Oats" (logRecent, the menu card and menus panel; their item
+  // names stay bare). The title's count is what the entry holds.
+  const prefix = SERVINGS_PREFIX.exec(title);
+  if (prefix && Number(prefix[1]) > 0) {
+    return { k: Number(prefix[1]), base: title.slice(prefix[0].length).trim() || null, kind: 'title', labelled: true };
+  }
+  return { k: 1, base: null, kind: null, labelled: false };
+}
+
+const servingsWords = (n: number) => `${fmt(n, 2)} ${n === 1 ? 'serving' : 'servings'}`;
+
+/**
+ * edit_meal option servings ("I had 2 servings of the chili", batch 3): every item scaled with scaleItem by new ÷
+ * current servings, the id kept. logSaved's labels for the servings follow along (the recipe's title, the saved meal's
+ * "2 × " names); other titles and names stay. Undo writes the exact old entry back while it is as this left it.
+ */
+async function editServingsAction(a: PlannedAction, env: ActionEnv): Promise<ActionOutcome> {
+  const n = a.amount;
+  if (n === null || (a.unit !== null && a.unit !== 'serving') || !(n >= 0.25 && n <= 10)) return ask(ACTION_TEXT.servingsHow);
+  const found = await findEditEntry(a, env);
+  if ('outcome' in found) return found.outcome;
+  if (isSupplementEntry(found.meal)) return { ok: false, say: ACTION_TEXT.editSupplement };
+  const snap: MealEntry = JSON.parse(JSON.stringify(found.meal));
+  const [saved, recipes] = await Promise.all([getSavedMeals(), getRecipes()]);
+  const held = heldServings(snap, saved, recipes);
+  const T = speakableName(held.base ?? snap.title, 'That meal');
+  if (Math.abs(n - held.k) < 1e-9) return { ok: false, say: `${T} is logged as ${servingsWords(n)} already.` };
+  let items = snap.items.map((it) => scaleItem(it, n / held.k));
+  let title = snap.title;
+  if (held.labelled && held.base !== null && held.kind === 'recipe') title = n === 1 ? held.base : `${held.base} (${fmt(n, 2)} servings)`;
+  if (held.kind === 'title' && held.base !== null) title = n === 1 ? held.base : `${fmt(n, 2)} × ${held.base}`;
+  if (held.labelled && held.kind === 'saved') {
+    items = items.map((it) => {
+      const bare = it.name.replace(SERVINGS_PREFIX, '');
+      return { ...it, name: n === 1 ? bare : `${fmt(n, 2)} × ${bare}` };
+    });
+  }
+  await updateMeal(snap.id, { category: snap.category, title, items });
+  // The stored form, which the Undo compares against (ensureMicros may rewrite items).
+  const after = await getMealById(snap.id);
+  if (!after) return { ok: false, say: ACTION_TEXT.alreadyGone };
+  const kcal = Math.round(after.totals.calories);
+  return {
+    ok: true,
+    changed: true,
+    say: `${T} is now ${servingsWords(n)}, ${kcal} calories.`,
+    chip: chip({
+      kind: 'food',
+      title: `Changed ${snap.title}`,
+      detail: `${fmt(held.k, 2)} → ${fmt(n, 2)} servings · ${kcal} kcal`,
+      undo: async () => {
+        const cur = await getMealById(snap.id);
+        if (!cur || !sameMeal(cur, after)) return false;
+        return restoreMealFields(snap);
+      },
+    }),
+  };
+}
+
+/**
+ * edit_meal option remove_item ("take the toast out of my breakfast", batch 3): asks first, then writes the entry
+ * again without that food. The only food in an entry is never taken out (that is deleting the meal). Undo writes the
+ * exact old entry back while it is as this left it; a meal changed between the question and the yes is left.
+ */
+async function removeItemAction(a: PlannedAction, env: ActionEnv): Promise<ActionOutcome> {
+  if (!a.text) return ask(ACTION_TEXT.removeWhich);
+  const found = await findEditEntry(a, env);
+  if ('outcome' in found) return found.outcome;
+  if (isSupplementEntry(found.meal)) return { ok: false, say: ACTION_TEXT.editSupplement };
+  const snap: MealEntry = JSON.parse(JSON.stringify(found.meal));
+  const pick = editItemIndex(a.text, snap, removeFoodChoice);
+  if ('outcome' in pick) return pick.outcome;
+  const T = speakableName(snap.title, 'that meal');
+  if (snap.items.length === 1) return { ok: false, say: `It's the only food in ${T}. To take it out, delete the whole meal.` };
+  const item = snap.items[pick.index];
+  const I = speakableName(item.name, 'that food');
+  const confirm: PendingConfirm = {
+    kind: 'confirm',
+    id: newId('confirm'),
+    question: `Take ${I} out of ${T}, ${dayWord(snap.day)}?`,
+    askedTurn: 0,
+    promptSpokenAt: 0,
+    run: async () => {
+      const cur = await getMealById(snap.id);
+      if (!cur) return { ok: false, clearPending: true, say: ACTION_TEXT.alreadyGone };
+      if (!sameMeal(cur, snap)) return { ok: false, clearPending: true, say: ACTION_TEXT.mealChanged };
+      await updateMeal(cur.id, { category: cur.category, title: cur.title, items: cur.items.filter((_, i) => i !== pick.index) });
+      const after = await getMealById(cur.id);
+      if (!after) return { ok: false, clearPending: true, say: ACTION_TEXT.alreadyGone };
+      const kcal = Math.round(after.totals.calories);
+      return {
+        ok: true,
+        clearPending: true,
+        changed: true,
+        say: `Removed ${I} from ${T}. It's ${kcal} calories now.`,
+        chip: chip({
+          kind: 'food',
+          title: `Removed ${item.name} from ${snap.title}`,
+          detail: `${kcal} kcal · ${CATEGORY_LABEL[cur.category]}`,
+          undo: async () => {
+            const now = await getMealById(cur.id);
+            if (!now || !sameMeal(now, after)) return false;
+            return restoreMealFields(cur);
+          },
+        }),
+      };
+    },
+  };
+  return { ok: true, pending: confirm };
+}
+
+/**
+ * edit_meal option move_item ("move the coffee to snacks", batch 3): that one food becomes its own entry (titled with
+ * its name, the same source and confidence, no photo) in the slot, day and time said, each defaulting to the entry's
+ * own, and the entry is written again without it. The only food moves the whole entry instead. Undo deletes the new
+ * entry and writes the old one back, only while both are as this left them.
+ */
+async function moveItemAction(a: PlannedAction, env: ActionEnv): Promise<ActionOutcome> {
+  if (!a.text || (!a.meal && !a.day && a.time === null)) return ask(ACTION_TEXT.moveWhere);
+  const found = await findEditEntry(a, env);
+  if ('outcome' in found) return found.outcome;
+  if (isSupplementEntry(found.meal)) return { ok: false, say: ACTION_TEXT.editSupplement };
+  const snap: MealEntry = JSON.parse(JSON.stringify(found.meal));
+  const pick = editItemIndex(a.text, snap, moveFoodChoice);
+  if ('outcome' in pick) return pick.outcome;
+  // The only food: edit_meal's own move of the whole entry (its read-back, chip and Undo).
+  if (snap.items.length === 1) return editMealAction({ ...a, option: null, amount: null, unit: null, targetId: `meal-${snap.id}` }, env);
+  const place = mealPlace(a, snap);
+  if ('error' in place) return place.error;
+  const item = snap.items[pick.index];
+  const I = speakableName(item.name, 'that food');
+  if (!place.slotChanged && !place.dayChanged && !place.timeChanged) return { ok: false, say: `That's where ${I} is logged already.` };
+  const movedId = await addMeal({
+    category: place.category,
+    title: item.name,
+    items: [JSON.parse(JSON.stringify(item))],
+    photoUri: null,
+    source: snap.source,
+    confidence: snap.confidence,
+    timestamp: place.ts,
+  });
+  try {
+    await updateMeal(snap.id, { category: snap.category, title: snap.title, items: snap.items.filter((_, i) => i !== pick.index) });
+  } catch (e) {
+    // Never the food twice: the new entry goes again when the old one can't be written.
+    await deleteMeal(movedId).catch(() => undefined);
+    throw e;
+  }
+  env.createdThisTurn?.add(`meal:${movedId}`);
+  // The stored forms, which the Undo compares against (ensureMicros may rewrite items).
+  const [created, after] = await Promise.all([getMealById(movedId), getMealById(snap.id)]);
+  if (!created || !after) return { ok: false, say: ACTION_TEXT.alreadyGone };
+  const kcal = Math.round(created.totals.calories);
+  return {
+    ok: true,
+    changed: true,
+    say: `Moved ${I} ${movedTo(place)}.`,
+    chip: chip({
+      kind: 'food',
+      title: `Moved ${item.name}`,
+      detail: `${kcal} kcal · ${CATEGORY_LABEL[place.category]}${place.dayChanged || place.timeChanged ? ` · ${dayWord(place.day)} ${clockOf(place.ts)}` : ''}`,
+      undo: async () => {
+        const [c, o] = await Promise.all([getMealById(movedId), getMealById(snap.id)]);
+        if (!c || !o || !sameMeal(c, created) || !sameMeal(o, after)) return false;
+        await deleteMeal(movedId);
         return restoreMealFields(snap);
       },
     }),
@@ -2349,6 +2776,17 @@ function showDay(a: PlannedAction, env: ActionEnv): ActionOutcome {
 async function openScreen(a: PlannedAction): Promise<ActionOutcome> {
   const screen: ScreenId | null = a.screen;
   if (!screen) return ask(ACTION_TEXT.whichScreen);
+  if (screen.startsWith('export_')) {
+    // Batch 3: the export screen with its range (EXPORT_DAYS only, never model text); it makes the file itself.
+    const href = exportHref(screen, a.amount);
+    if (!href) return { ok: false, say: ACTION_TEXT.cantOpen };
+    const days = (EXPORT_DAYS as readonly number[]).includes(a.amount ?? -1) ? a.amount : null;
+    return {
+      ok: true,
+      navigate: href,
+      chip: chip({ kind: 'open', title: `Opened ${SCREENS[screen].label}`, detail: days ? `Last ${days} days` : undefined, openHref: href }),
+    };
+  }
   let param: string | number | undefined;
   let label = SCREENS[screen].label;
   if (screen === 'tracker') {
@@ -2369,9 +2807,10 @@ async function openScreen(a: PlannedAction): Promise<ActionOutcome> {
     const exId = idNumber(a.targetId, 'ex-');
     let ex = exId !== null ? (list.find((e) => e.id === exId) ?? null) : null;
     if (!ex && a.name) {
-      const m = bestMatch(a.name, list, (e) => e.name);
-      if (m.clear) ex = m.best;
-      else if (m.candidates.length) return ask(whichOne(m.candidates.map((c) => c.item.name)));
+      // Misheard names too ("open shoulder pressure"), settled by the workout they are doing.
+      const heard = await exerciseHeard(a.name, list);
+      ex = heard.exercise;
+      if (!ex && heard.options.length) return ask(whichOne(heard.options.map((e) => e.name)));
     }
     if (!ex) return ask(ACTION_TEXT.whichExercise);
     param = ex.id;
@@ -3493,8 +3932,23 @@ async function deleteReminderAction(a: PlannedAction): Promise<ActionOutcome> {
   return { ok: true, pending: confirm };
 }
 
+/**
+ * set_reminder option test (batch 3): the Reminders screen's test notification. Permission is only read, never asked
+ * for (the system dialog would put the app in the background mid-conversation). Nothing to undo.
+ */
+async function testNotification(): Promise<ActionOutcome> {
+  if (!remindersSupported) return { ok: false, say: ACTION_TEXT.testWeb };
+  if (!(await notificationsAllowed())) {
+    const href = screenHref('reminders');
+    return { ok: false, say: ACTION_TEXT.testOff, chip: href ? chip({ kind: 'open', title: SCREENS.reminders.label, openHref: href }) : undefined };
+  }
+  await sendTest();
+  return { ok: true, say: ACTION_TEXT.testSent, chip: chip({ kind: 'settings', title: 'Test notification sent' }) };
+}
+
 async function setReminder(a: PlannedAction): Promise<ActionOutcome> {
   if (a.option === 'delete') return deleteReminderAction(a);
+  if (a.option === 'test') return testNotification();
   const minutes = a.time !== null ? parseClock(a.time) : null;
   if (a.time !== null && minutes === null) return ask(PLAN_NOTES.time);
   // The weekdays they said (normalisePlan kept them only with a day word in what they said).
@@ -3589,7 +4043,42 @@ const APPEARANCE_SAY: Record<Appearance, string> = {
   system: 'Appearance now follows your phone.',
 };
 
+/** The AI bubble's saved corner (components/ai-bubble.tsx); none saved means bottom right. */
+const BUBBLE_KEY = 'macrosnap.aiCorner';
+type BubbleCorner = 'tl' | 'tr' | 'bl' | 'br';
+const isCorner = (v: string | null | undefined): v is BubbleCorner => v === 'tl' || v === 'tr' || v === 'bl' || v === 'br';
+
+/**
+ * set_appearance bubble_* (batch 3): the bubble's corner, as dragging it saves it (it reads the key again when the
+ * voice sheet closes). Never said by its corner words. Undo puts the old corner back, or no saved corner at all,
+ * while the corner is still this one (dragged since: left).
+ */
+async function setBubbleCorner(option: string): Promise<ActionOutcome> {
+  const corner = option.slice('bubble_'.length);
+  if (!isCorner(corner)) return ask(ACTION_TEXT.bubbleWhich);
+  const stored = await kv.get(BUBBLE_KEY);
+  const prev = isCorner(stored) ? stored : null;
+  if ((prev ?? 'br') === corner) return { ok: true, say: ACTION_TEXT.bubbleThere };
+  await kv.set(BUBBLE_KEY, corner);
+  return {
+    ok: true,
+    changed: true,
+    say: ACTION_TEXT.bubbleMoved,
+    chip: chip({
+      kind: 'settings',
+      title: 'Moved the AI bubble',
+      undo: async () => {
+        if ((await kv.get(BUBBLE_KEY)) !== corner) return false;
+        if (prev) await kv.set(BUBBLE_KEY, prev);
+        else await kv.remove(BUBBLE_KEY);
+        return true;
+      },
+    }),
+  };
+}
+
 async function setAppearanceAction(a: PlannedAction): Promise<ActionOutcome> {
+  if (a.option?.startsWith('bubble_')) return setBubbleCorner(a.option);
   const mode: Appearance | null = a.option === 'dark' || a.option === 'light' || a.option === 'system' ? a.option : null;
   if (!mode) return ask(ACTION_TEXT.appearanceWhich);
   const stored = await kv.get(APPEARANCE_KEY);
@@ -3613,7 +4102,43 @@ async function setAppearanceAction(a: PlannedAction): Promise<ActionOutcome> {
   };
 }
 
+/**
+ * ask_coach option clear (batch 3): the coach chat's Clear, asked first. Undo writes the messages back while the chat
+ * is still empty (a message asked since: left).
+ */
+async function clearCoachAction(): Promise<ActionOutcome> {
+  const count = (await getCoachHistory()).length;
+  if (!count) return { ok: true, say: ACTION_TEXT.coachChatEmpty };
+  const confirm: PendingConfirm = {
+    kind: 'confirm',
+    id: newId('confirm'),
+    question: count === 1 ? 'Clear the one message in the coach chat?' : `Clear all ${count} messages in the coach chat?`,
+    askedTurn: 0,
+    promptSpokenAt: 0,
+    run: async () => {
+      // Read again at the yes: whatever the chat holds then is what goes, and what Undo puts back.
+      const snapshot = await getCoachHistory();
+      if (!snapshot.length) return { ok: true, clearPending: true, say: ACTION_TEXT.coachChatEmpty };
+      await clearCoachHistory();
+      return {
+        ok: true,
+        clearPending: true,
+        changed: true,
+        say: ACTION_TEXT.coachCleared,
+        chip: chip({
+          kind: 'settings',
+          title: 'Cleared the coach chat',
+          detail: `${snapshot.length} ${snapshot.length === 1 ? 'message' : 'messages'}`,
+          undo: () => restoreCoachHistory(snapshot),
+        }),
+      };
+    },
+  };
+  return { ok: true, pending: confirm };
+}
+
 async function askCoachAction(a: PlannedAction, env: ActionEnv): Promise<ActionOutcome> {
+  if (a.option === 'clear') return clearCoachAction();
   const q = a.text?.trim();
   if (!q) return ask(ACTION_TEXT.askWhat);
   let messages: CoachMessage[];

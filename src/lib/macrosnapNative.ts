@@ -15,6 +15,7 @@ export interface MacroSnapNative {
   /* Speech in: the recogniser. */
   speechAvailable(): boolean;
   startSpeech(language: string | null): Promise<void>;
+  startSpeechWithHints?(language: string | null, hints: string[]): Promise<void>;
   stopSpeech(): Promise<void>;
   cancelSpeech(): Promise<void>;
 
@@ -39,7 +40,7 @@ export interface MacroSnapNative {
   setKeepScreenOn?(on: boolean): Promise<boolean>;
 
   addListener(event: 'onSpeechStart' | 'onSpeechEnd', listener: () => void): { remove(): void };
-  addListener(event: 'onSpeechPartial' | 'onSpeechResult', listener: (e: { text: string }) => void): { remove(): void };
+  addListener(event: 'onSpeechPartial' | 'onSpeechResult', listener: (e: { text: string; alternatives?: string[] }) => void): { remove(): void };
   addListener(event: 'onSpeechError', listener: (e: { code: number }) => void): { remove(): void };
   addListener(event: 'onSpeechVolume', listener: (e: { rms: number }) => void): { remove(): void };
   addListener(event: 'onSpeakStart', listener: (e: { id: string }) => void): { remove(): void };
